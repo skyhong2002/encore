@@ -1,0 +1,16 @@
+{
+  "name": "encore",
+  "version": "1.0.0",
+  "private": true,
+  "description": "攤位點歌演出系統 — 竹韻口琴社",
+  "type": "commonjs",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "qrcode": "^1.5.4"
+  },
+  "engines": { "node": ">=18" }
+}

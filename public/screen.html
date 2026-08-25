@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>大螢幕看板 · 口琴 Live 點歌</title>
+<link rel="icon" href="/static/logo.svg" type="image/svg+xml">
+<style>
+  :root{
+    --bg:#070a12; --ink:#ffffff; --dim:#8ea0c4; --accent:#ffc94d; --accent2:#ff8a3d;
+    --panel:rgba(10,14,25,.78); --line:rgba(255,255,255,.12);
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{height:100%; background:var(--bg); color:var(--ink); overflow:hidden;
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Helvetica Neue",sans-serif;
+    cursor:none;}
+  /* 底層氛圍光暈 */
+  .aura{position:fixed; inset:0; pointer-events:none; z-index:0;
+    background:
+      radial-gradient(1100px 700px at 12% 8%, rgba(255,138,61,.16), transparent 60%),
+      radial-gradient(1000px 800px at 92% 92%, rgba(80,120,255,.16), transparent 62%);}
+
+  /* ---------- 待機畫面 ---------- */
+  #standby{position:fixed; inset:0; z-index:2; display:grid;
+    grid-template-columns:1.05fr .95fr; align-items:center; gap:3vw; padding:4.5vh 4vw;
+    transition:opacity .5s ease; }
+  .left{display:flex; flex-direction:column; justify-content:center; gap:2.2vh; min-width:0;}
+  .kicker{display:inline-flex; align-items:center; gap:.6em; align-self:flex-start;
+    font-size:clamp(16px,1.9vw,30px); font-weight:800; letter-spacing:.22em;
+    color:var(--accent); border:2px solid rgba(255,201,77,.45); border-radius:999px;
+    padding:.5em 1.15em; background:rgba(255,201,77,.08);}
+  h1.big{font-size:clamp(52px,8.4vw,168px); line-height:.98; font-weight:900; letter-spacing:-.02em;
+    background:linear-gradient(96deg,#fff 12%,var(--accent) 58%,var(--accent2) 100%);
+    -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent;
+    text-shadow:0 0 80px rgba(255,180,60,.18);}
+  .sub{font-size:clamp(20px,2.5vw,44px); font-weight:700; color:var(--ink); opacity:.95;}
+  .sub em{font-style:normal; color:var(--accent);}
+  .group{font-size:clamp(17px,1.9vw,34px); color:var(--dim); font-weight:600; letter-spacing:.09em;}
+
+  .board{background:var(--panel); border:1px solid var(--line); border-radius:22px;
+    padding:1.6vh 1.6vw; backdrop-filter:blur(8px); min-width:0;}
+  .board h2{font-size:clamp(15px,1.5vw,26px); letter-spacing:.2em; color:var(--dim);
+    font-weight:800; margin-bottom:1vh; display:flex; justify-content:space-between; align-items:center;}
+  .board h2 .rid{font-size:.72em; letter-spacing:.08em; opacity:.6;}
+  ol.rank{list-style:none; display:flex; flex-direction:column; gap:.75vh;}
+  ol.rank li{display:flex; align-items:center; gap:.85vw; padding:.75vh .9vw; border-radius:13px;
+    background:rgba(255,255,255,.045); font-size:clamp(16px,1.78vw,32px); font-weight:700;
+    transition:background .3s ease, transform .3s ease;}
+  ol.rank li .n{flex:0 0 1.75em; text-align:center; font-weight:900; color:var(--dim);
+    font-variant-numeric:tabular-nums;}
+  ol.rank li .ti{flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  ol.rank li .vt{flex:0 0 auto; font-weight:900; font-variant-numeric:tabular-nums;
+    color:var(--accent); min-width:2.4em; text-align:right;}
+  ol.rank li .vt small{font-size:.55em; color:var(--dim); font-weight:700; margin-left:.25em;}
+  ol.rank li.lead{background:linear-gradient(94deg,rgba(255,201,77,.24),rgba(255,138,61,.10));
+    border:1px solid rgba(255,201,77,.4);}
+  ol.rank li.lead .n{color:var(--accent);}
+  ol.rank li.bump{animation:bump .55s cubic-bezier(.3,1.5,.5,1);}
+  @keyframes bump{0%{transform:scale(1)}40%{transform:scale(1.045); background:rgba(255,201,77,.3)}100%{transform:scale(1)}}
+  .board .none{color:var(--dim); font-size:clamp(15px,1.5vw,26px); padding:2.4vh 0; text-align:center; line-height:1.8;}
+
+  .qrwrap{display:flex; flex-direction:column; align-items:center; gap:1.6vh; justify-self:center;}
+  .qrcard{background:#fff; padding:1.5vh; border-radius:22px; line-height:0;
+    box-shadow:0 0 0 6px rgba(255,201,77,.28), 0 24px 70px rgba(0,0,0,.6);}
+  .qrcard img{display:block; width:min(30vw,38vh); height:min(30vw,38vh);}
+  .qrhint{font-size:clamp(20px,2.4vw,42px); font-weight:900; color:var(--accent); letter-spacing:.06em;}
+  .url{font-size:clamp(14px,1.35vw,24px); color:var(--dim); font-weight:700;
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace; word-break:break-all; text-align:center;}
+  .right{display:flex; flex-direction:column; gap:2.4vh; align-items:center; justify-content:center; min-width:0;}
+
+  /* ---------- 演出畫面 ---------- */
+  #stage{position:fixed; inset:0; z-index:3; opacity:0; pointer-events:none; transition:opacity .5s ease; background:#000;}
+  #stage.on{opacity:1;}
+  #standby.off{opacity:0; pointer-events:none;}
+  video{position:absolute; inset:0; width:100%; height:100%; object-fit:contain; background:#000;}
+  #novid{position:absolute; inset:0; display:none; align-items:center; justify-content:center; text-align:center;
+    background:radial-gradient(900px 600px at 50% 40%, rgba(255,138,61,.2), #070a12 70%);}
+  #novid.on{display:flex;}
+  #novid div{font-size:clamp(40px,6vw,110px); font-weight:900; line-height:1.2; padding:0 6vw;}
+  #novid small{display:block; font-size:.3em; color:var(--dim); margin-top:1em; letter-spacing:.2em;}
+
+  .overlay{position:absolute; left:0; right:0; bottom:0; z-index:4;
+    display:flex; align-items:flex-end; gap:2vw; padding:3vh 3vw;
+    background:linear-gradient(to top, rgba(4,6,12,.94) 12%, rgba(4,6,12,.72) 55%, transparent 100%);}
+  .ov-main{flex:1; min-width:0;}
+  .ov-label{display:flex; align-items:center; gap:.55em; font-size:clamp(14px,1.5vw,26px);
+    font-weight:800; letter-spacing:.24em; color:var(--accent); margin-bottom:.5vh;}
+  .eq{display:inline-flex; gap:3px; align-items:flex-end; height:1em;}
+  .eq i{width:4.5px; background:var(--accent); border-radius:2px; animation:eq .85s ease-in-out infinite;}
+  .eq i:nth-child(2){animation-delay:.14s} .eq i:nth-child(3){animation-delay:.28s} .eq i:nth-child(4){animation-delay:.42s}
+  @keyframes eq{0%,100%{height:.22em}50%{height:1em}}
+  .ov-title{font-size:clamp(30px,4.6vw,92px); font-weight:900; line-height:1.06; letter-spacing:-.015em;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+    text-shadow:0 4px 40px rgba(0,0,0,.9);}
+  .ov-board{flex:0 0 min(30vw,440px); background:var(--panel); border:1px solid var(--line);
+    border-radius:16px; padding:1.1vh 1vw; backdrop-filter:blur(10px);}
+  .ov-board h2{font-size:clamp(11px,1.05vw,18px); letter-spacing:.18em; color:var(--dim); font-weight:800; margin-bottom:.7vh;}
+  .ov-board ol.rank li{font-size:clamp(13px,1.22vw,22px); padding:.45vh .6vw; gap:.6vw;}
+  .ov-qr{flex:0 0 auto; display:flex; flex-direction:column; align-items:center; gap:.7vh;}
+  .ov-qr .qrcard{padding:.7vh; border-radius:12px; box-shadow:0 0 0 3px rgba(255,201,77,.3);}
+  .ov-qr img{width:min(9.5vw,15vh); height:min(9.5vw,15vh);}
+  .ov-qr span{font-size:clamp(11px,1.05vw,19px); font-weight:800; color:var(--accent); letter-spacing:.06em;}
+
+  /* ---------- 倒數 ---------- */
+  #count{position:fixed; inset:0; z-index:9; display:none; align-items:center; justify-content:center;
+    background:rgba(3,5,10,.82); backdrop-filter:blur(6px);}
+  #count.on{display:flex;}
+  #count b{font-size:min(48vh,34vw); font-weight:900; line-height:1;
+    background:linear-gradient(180deg,#fff,var(--accent)); -webkit-background-clip:text;
+    background-clip:text; -webkit-text-fill-color:transparent;
+    animation:pop .6s cubic-bezier(.2,1.6,.4,1); text-shadow:0 0 120px rgba(255,201,77,.5);}
+  @keyframes pop{0%{transform:scale(.55); opacity:0}55%{transform:scale(1.08); opacity:1}100%{transform:scale(1)}}
+
+  /* ---------- 提示 ---------- */
+  .note{position:fixed; top:2.5vh; left:50%; transform:translateX(-50%); z-index:12;
+    background:#b91c1c; color:#fff; font-size:clamp(15px,1.5vw,24px); font-weight:800;
+    padding:.9em 1.6em; border-radius:14px; display:none; box-shadow:0 12px 40px rgba(0,0,0,.6);
+    cursor:pointer; text-align:center; line-height:1.5;}
+  .note.on{display:block;}
+  .hint{position:fixed; right:1.2vw; bottom:1vh; z-index:11; font-size:13px; color:rgba(255,255,255,.22);}
+</style>
+</head>
+<body>
+<div class="aura"></div>
+
+<div id="standby">
+  <div class="left">
+    <span class="kicker">🎵 現場點歌</span>
+    <h1 class="big">口琴 Live<br>點歌</h1>
+    <div class="sub">你點什麼,我們就吹什麼 · <em>半音階口琴</em></div>
+    <div class="group" style="display:flex;align-items:center;gap:.6em"><img src="/static/logo.svg" alt="" style="width:1.6em;height:1.6em;border-radius:22%"><span id="group">竹韻口琴社</span></div>
+  </div>
+  <div class="right">
+    <div class="qrwrap">
+      <div class="qrcard"><img id="qrBig" alt="投票 QR code"></div>
+      <div class="qrhint">掃碼點歌 🎶</div>
+      <div class="url" id="urlBig"></div>
+    </div>
+    <div class="board" style="width:100%">
+      <h2><span>目前票數排行</span><span class="rid" id="ridBig"></span></h2>
+      <ol class="rank" id="rankBig"></ol>
+    </div>
+  </div>
+</div>
+
+<div id="stage">
+  <video id="vid" muted playsinline preload="auto"></video>
+  <div id="novid"><div><span id="noVidTitle"></span><small>無 MV 畫面 · 純伴奏演出</small></div></div>
+  <div class="overlay">
+    <div class="ov-main">
+      <div class="ov-label"><span class="eq"><i></i><i></i><i></i><i></i></span> 正在吹</div>
+      <div class="ov-title" id="ovTitle">—</div>
+    </div>
+    <div class="ov-board">
+      <h2>下一首投票進行中</h2>
+      <ol class="rank" id="rankSmall"></ol>
+    </div>
+    <div class="ov-qr">
+      <div class="qrcard"><img id="qrSmall" alt="投票 QR code"></div>
+      <span>掃碼點歌</span>
+    </div>
+  </div>
+</div>
+
+<div id="count"><b id="countN">3</b></div>
+<div class="note" id="note"></div>
+<div class="hint">F = 全螢幕</div>
+
+<script>
+(function(){
+  var vid = document.getElementById('vid');
+  var stage = document.getElementById('stage');
+  var standby = document.getElementById('standby');
+  var noteEl = document.getElementById('note');
+  var currentSong = null, lastVotes = {}, firstPaint = true, seeking = false;
+
+  function esc(s){ return String(s).replace(/[&<>"]/g,function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+
+  function note(msg){
+    if(!msg){ noteEl.classList.remove('on'); return; }
+    noteEl.innerHTML = msg; noteEl.classList.add('on');
+  }
+  noteEl.addEventListener('click', function(){
+    vid.play().then(function(){ note(null); }).catch(function(){});
+  });
+
+  // ---- 排行榜 ----
+  function renderRank(el, rows, limit){
+    if(!rows || !rows.length){
+      el.innerHTML = '<li style="background:none"><span class="ti" style="color:#8ea0c4;text-align:center">還沒有人投票<br>快掃 QR 搶第一 👆</span></li>';
+      return;
+    }
+    var html = '';
+    for(var i=0;i<Math.min(rows.length,limit);i++){
+      var r = rows[i];
+      html += '<li data-id="'+r.id+'" class="'+(i===0 && r.votes>0 ?'lead':'')+'">'
+        + '<span class="n">'+(i+1)+'</span>'
+        + '<span class="ti">'+esc(r.title)+'</span>'
+        + '<span class="vt">'+r.votes+'<small>票</small></span></li>';
+    }
+    el.innerHTML = html;
+    if(!firstPaint){
+      for(var j=0;j<Math.min(rows.length,limit);j++){
+        var rr = rows[j];
+        if(lastVotes[rr.id] !== undefined && rr.votes > lastVotes[rr.id]){
+          var li = el.querySelector('[data-id="'+rr.id+'"]');
+          if(li){ li.classList.remove('bump'); void li.offsetWidth; li.classList.add('bump'); }
+        }
+      }
+    }
+  }
+
+  function applyState(s){
+    document.getElementById('group').textContent = s.group || '竹韻口琴社';
+    document.getElementById('ridBig').textContent = '第 ' + s.roundId + ' 輪';
+    var url = s.publicUrl;
+    var qr = '/api/qr.png?url=' + encodeURIComponent(url);
+    var qb = document.getElementById('qrBig'), qs = document.getElementById('qrSmall');
+    if(qb.getAttribute('src') !== qr){ qb.src = qr; qs.src = qr; }
+    document.getElementById('urlBig').textContent = url.replace(/^https?:\/\//,'');
+
+    renderRank(document.getElementById('rankBig'), s.leaderboard, 8);
+    renderRank(document.getElementById('rankSmall'), s.leaderboard, 5);
+    firstPaint = false;
+    lastVotes = {};
+    (s.leaderboard||[]).forEach(function(r){ lastVotes[r.id] = r.votes; });
+
+    setNowPlaying(s.nowPlaying);
+    setCountdown(s.countdown);
+  }
+
+  function setNowPlaying(np){
+    var id = np && np.songId;
+    if(id === (currentSong && currentSong.songId)) return;
+    currentSong = np || null;
+    if(!np){
+      stage.classList.remove('on'); standby.classList.remove('off');
+      vid.pause(); vid.removeAttribute('src'); vid.load();
+      note(null);
+      return;
+    }
+    document.getElementById('ovTitle').textContent = np.title;
+    document.getElementById('noVidTitle').textContent = np.title;
+    stage.classList.add('on'); standby.classList.add('off');
+    vid.src = '/media/' + np.songId + '/video';
+    vid.load();
+    vid.play().then(function(){
+      document.getElementById('novid').classList.remove('on');
+      note(null);
+    }).catch(function(){
+      note('⚠️ 瀏覽器擋住自動播放<br>點一下這個框讓 MV 開始');
+    });
+  }
+
+  vid.addEventListener('error', function(){
+    // 沒有 MV 檔(例如臨時加的歌)-> 顯示大字幕代替
+    if(currentSong) document.getElementById('novid').classList.add('on');
+  });
+  vid.addEventListener('loadeddata', function(){
+    document.getElementById('novid').classList.remove('on');
+  });
+
+  var countTimer = null;
+  function setCountdown(c){
+    var box = document.getElementById('count');
+    if(!c || c.n === null || c.n === undefined){ box.classList.remove('on'); return; }
+    var el = document.getElementById('countN');
+    el.textContent = c.n > 0 ? c.n : 'GO';
+    box.classList.add('on');
+    el.style.animation = 'none'; void el.offsetWidth; el.style.animation = '';
+    clearTimeout(countTimer);
+    countTimer = setTimeout(function(){ box.classList.remove('on'); }, c.n > 0 ? 1400 : 700);
+  }
+
+  // ---- 跟隨 /host 的播放位置 ----
+  function applySync(t){
+    if(!currentSong || t.songId !== currentSong.songId) return;
+    if(!vid.duration && !vid.seekable.length) return;
+    var drift = Math.abs(vid.currentTime - t.position);
+    var threshold = t.seek ? 0.05 : 0.15;
+    if(drift > threshold && !seeking){
+      seeking = true;
+      try { vid.currentTime = t.position; } catch(e){}
+      setTimeout(function(){ seeking = false; }, 120);
+    }
+    if(vid.playbackRate !== t.rate && t.rate > 0){ try{ vid.playbackRate = t.rate; }catch(e){} }
+    if(t.playing && vid.paused){
+      vid.play().catch(function(){ note('⚠️ 瀏覽器擋住自動播放<br>點一下這個框讓 MV 開始'); });
+    }
+    if(!t.playing && !vid.paused) vid.pause();
+  }
+
+  // ---- SSE ----
+  var es = null;
+  function connect(){
+    es = new EventSource('/api/events');
+    es.addEventListener('state', function(e){ applyState(JSON.parse(e.data)); });
+    es.addEventListener('sync', function(e){ applySync(JSON.parse(e.data)); });
+    es.addEventListener('countdown', function(e){ setCountdown(JSON.parse(e.data)); });
+    es.onerror = function(){ /* EventSource 會自己重連 */ };
+  }
+  connect();
+  // 保險:SSE 若整段斷掉,每 10 秒補抓一次
+  setInterval(function(){
+    if(!es || es.readyState === 2){
+      try{ es.close(); }catch(e){}
+      connect();
+    }
+  }, 10000);
+
+  document.addEventListener('keydown', function(e){
+    if(e.key === 'f' || e.key === 'F'){
+      if(document.fullscreenElement) document.exitFullscreen();
+      else document.documentElement.requestFullscreen().catch(function(){});
+    }
+  });
+})();
+</script>
+</body>
+</html>

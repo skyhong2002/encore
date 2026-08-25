@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0f1a">
+<title>掃碼點歌 · 口琴 Live</title>
+<link rel="icon" href="/static/logo.svg" type="image/svg+xml">
+<style>
+  :root{
+    --bg:#0b0f1a; --card:#161c2c; --card2:#1d2436; --line:#2b3446;
+    --ink:#f2f5fb; --dim:#93a0bb; --accent:#ffc94d; --accent-ink:#2a1d00;
+    --good:#4ade80;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0; padding:0; background:var(--bg); color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Helvetica Neue",sans-serif;}
+  body{padding-bottom:40px;}
+  header{position:sticky; top:0; z-index:10; background:rgba(11,15,26,.92);
+    backdrop-filter:blur(12px); border-bottom:1px solid var(--line);
+    padding:calc(env(safe-area-inset-top) + 14px) 16px 12px;}
+  .brand{display:flex; align-items:baseline; gap:10px; flex-wrap:wrap;}
+  .brand h1{margin:0; font-size:22px; letter-spacing:.5px;}
+  .brand span{font-size:13px; color:var(--dim);}
+  .now{margin-top:10px; padding:11px 14px; border-radius:12px;
+    background:linear-gradient(100deg,#3a2a00,#5a4000); border:1px solid #7a5a10;
+    font-size:16px; font-weight:600; display:none; align-items:center; gap:9px;}
+  .now.on{display:flex;}
+  .now .eq{display:inline-flex; gap:2.5px; align-items:flex-end; height:16px;}
+  .now .eq i{width:3.5px; background:var(--accent); border-radius:2px; animation:eq .9s ease-in-out infinite;}
+  .now .eq i:nth-child(2){animation-delay:.15s} .now .eq i:nth-child(3){animation-delay:.3s}
+  @keyframes eq{0%,100%{height:5px}50%{height:16px}}
+  .quota{margin-top:10px; font-size:14px; color:var(--dim); display:flex; align-items:center; gap:8px;}
+  .dots{display:inline-flex; gap:5px;}
+  .dot{width:11px; height:11px; border-radius:50%; background:var(--accent); box-shadow:0 0 8px rgba(255,201,77,.5);}
+  .dot.used{background:#2b3446; box-shadow:none;}
+  main{padding:14px 16px 0; display:flex; flex-direction:column; gap:10px;}
+  .song{display:flex; align-items:center; gap:13px; width:100%; text-align:left;
+    background:var(--card); border:1px solid var(--line); border-radius:15px;
+    padding:16px 15px; color:var(--ink); font-size:19px; font-weight:600; font-family:inherit;
+    transition:transform .11s ease, background .15s ease, border-color .15s ease;}
+  .song:active{transform:scale(.975); background:var(--card2);}
+  .song[disabled]{opacity:.5;}
+  .song.voted{border-color:var(--accent);}
+  .rank{flex:0 0 30px; text-align:center; font-size:15px; font-weight:800; color:var(--dim); font-variant-numeric:tabular-nums;}
+  .song:nth-child(1) .rank, .rank.top{color:var(--accent);}
+  .t{flex:1; min-width:0; line-height:1.32; word-break:break-word;}
+  .t small{display:block; font-size:12px; font-weight:500; color:var(--dim); margin-top:3px;}
+  .v{flex:0 0 auto; display:flex; flex-direction:column; align-items:center; gap:1px;
+    min-width:56px; padding:6px 10px; border-radius:11px; background:#0e1322; border:1px solid var(--line);}
+  .v b{font-size:21px; line-height:1; font-variant-numeric:tabular-nums;}
+  .v span{font-size:10.5px; color:var(--dim); letter-spacing:1px;}
+  .v.bump{animation:bump .45s ease;}
+  @keyframes bump{0%{transform:scale(1)}35%{transform:scale(1.28); background:#3a2a00}100%{transform:scale(1)}}
+  .empty{text-align:center; color:var(--dim); padding:60px 20px; font-size:16px; line-height:1.7;}
+  #toast{position:fixed; left:50%; bottom:calc(env(safe-area-inset-bottom) + 22px); transform:translate(-50%,20px);
+    background:var(--accent); color:var(--accent-ink); font-weight:700; font-size:16px;
+    padding:13px 22px; border-radius:999px; opacity:0; pointer-events:none;
+    transition:opacity .2s ease, transform .2s ease; z-index:50; box-shadow:0 8px 30px rgba(0,0,0,.5);}
+  #toast.show{opacity:1; transform:translate(-50%,0);}
+  footer{text-align:center; color:var(--dim); font-size:12.5px; padding:26px 20px 10px; line-height:1.7;}
+  .offline{background:#7f1d1d; color:#fff; text-align:center; font-size:13px; padding:7px; display:none;}
+  .offline.on{display:block;}
+</style>
+</head>
+<body>
+<div class="offline" id="offline">⚠️ 跟攤位失去連線 — 請確認還連著熱點</div>
+<header>
+  <div class="brand"><img src="/static/logo.svg" alt="" style="width:30px;height:30px;border-radius:22%;align-self:center"><h1>掃碼點歌</h1><span id="group">竹韻口琴社 · 口琴 Live</span></div>
+  <div class="now" id="now"><span class="eq"><i></i><i></i><i></i></span><span id="nowTitle"></span></div>
+  <div class="quota">
+    <span>你還有</span><span class="dots" id="dots"></span><span id="quotaText">3 票</span>
+  </div>
+</header>
+<main id="list"><div class="empty">載入中…</div></main>
+<footer id="foot">點卡片就投一票 · 票數即時更新<br>票投給誰,學長姐就吹誰 🎵</footer>
+<div id="toast"></div>
+
+<script>
+(function(){
+  var MAX = 3;
+  var clientId = localStorage.getItem('encore.clientId');
+  if(!clientId){
+    clientId = 'c' + Math.random().toString(36).slice(2) + Date.now().toString(36);
+    localStorage.setItem('encore.clientId', clientId);
+  }
+  var roundId = parseInt(localStorage.getItem('encore.roundId')||'0',10);
+  var myVotes = {};
+  try{ myVotes = JSON.parse(localStorage.getItem('encore.myVotes')||'{}'); }catch(e){ myVotes = {}; }
+  var remaining = MAX, lastVotes = {}, inflight = false, firstPaint = true;
+
+  function usedCount(){ var n=0; for(var k in myVotes) n += myVotes[k]; return n; }
+
+  function resetIfNewRound(rid){
+    if(rid !== roundId){
+      roundId = rid; myVotes = {};
+      localStorage.setItem('encore.roundId', String(rid));
+      localStorage.setItem('encore.myVotes','{}');
+    }
+  }
+
+  function toast(msg){
+    var t = document.getElementById('toast');
+    t.textContent = msg; t.classList.add('show');
+    clearTimeout(t._h); t._h = setTimeout(function(){ t.classList.remove('show'); }, 1800);
+  }
+
+  function renderQuota(){
+    var left = Math.max(0, Math.min(remaining, MAX - usedCount()));
+    var dots = '';
+    for(var i=0;i<MAX;i++) dots += '<span class="dot'+(i<left?'':' used')+'"></span>';
+    document.getElementById('dots').innerHTML = dots;
+    document.getElementById('quotaText').textContent = left>0 ? (left + ' 票') : '票用完了,謝謝你 🙌';
+  }
+
+  function renderNow(np){
+    var box = document.getElementById('now');
+    if(np && np.title){
+      document.getElementById('nowTitle').textContent = '正在吹 ▸ ' + np.title;
+      box.classList.add('on');
+    } else box.classList.remove('on');
+  }
+
+  function render(data){
+    resetIfNewRound(data.roundId);
+    remaining = (typeof data.remaining === 'number') ? data.remaining : remaining;
+    renderQuota(); renderNow(data.nowPlaying);
+
+    var songs = (data.songs||[]).slice().sort(function(a,b){
+      return (b.votes-a.votes) || a.title.localeCompare(b.title,'zh-Hant');
+    });
+    var list = document.getElementById('list');
+    if(!songs.length){
+      list.innerHTML = '<div class="empty">曲庫還沒上架<br>等社長把歌丟進去就會出現 🎵</div>';
+      return;
+    }
+    var left = Math.max(0, Math.min(remaining, MAX - usedCount()));
+    var html = '';
+    for(var i=0;i<songs.length;i++){
+      var s = songs[i];
+      var mine = myVotes[s.id] ? '<small>你投過 ' + myVotes[s.id] + ' 票</small>' : '';
+      html += '<button class="song'+(myVotes[s.id]?' voted':'')+'" data-id="'+s.id+'"'+(left<=0?' disabled':'')+'>'
+        + '<span class="rank'+(i<3?' top':'')+'">'+(i+1)+'</span>'
+        + '<span class="t">'+esc(s.title)+mine+'</span>'
+        + '<span class="v" data-v="'+s.id+'"><b>'+s.votes+'</b><span>票</span></span>'
+        + '</button>';
+    }
+    list.innerHTML = html;
+
+    // 票數跳動動畫(第一次繪製不跳)
+    if(!firstPaint){
+      for(var j=0;j<songs.length;j++){
+        var sg = songs[j];
+        if(lastVotes[sg.id] !== undefined && sg.votes > lastVotes[sg.id]){
+          var el = list.querySelector('[data-v="'+sg.id+'"]');
+          if(el){ el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
+        }
+      }
+    }
+    firstPaint = false;
+    lastVotes = {};
+    songs.forEach(function(s){ lastVotes[s.id] = s.votes; });
+  }
+
+  function esc(s){ return String(s).replace(/[&<>"]/g, function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+
+  document.getElementById('list').addEventListener('click', function(e){
+    var btn = e.target.closest('.song');
+    if(!btn || btn.disabled || inflight) return;
+    var id = btn.getAttribute('data-id');
+    var title = btn.querySelector('.t').childNodes[0].nodeValue;
+    if(Math.max(0, Math.min(remaining, MAX-usedCount())) <= 0){ toast('你的 3 票已經用完了'); return; }
+
+    inflight = true;
+    // 樂觀更新,手感不卡
+    var vb = btn.querySelector('.v b');
+    if(vb) vb.textContent = String(parseInt(vb.textContent,10)+1);
+    var vwrap = btn.querySelector('.v');
+    if(vwrap){ vwrap.classList.remove('bump'); void vwrap.offsetWidth; vwrap.classList.add('bump'); }
+
+    fetch('/api/vote', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ songId:id, clientId:clientId })
+    }).then(function(r){ return r.json(); }).then(function(res){
+      inflight = false;
+      if(res.ok){
+        myVotes[id] = (myVotes[id]||0)+1;
+        localStorage.setItem('encore.myVotes', JSON.stringify(myVotes));
+        remaining = res.remaining;
+        toast('投給《' + title.trim() + '》了!');
+        renderQuota(); poll();
+      } else {
+        remaining = 0;
+        toast(res.reason === 'limit' ? '你的 3 票已經用完了' : (res.error || '投票失敗'));
+        poll();
+      }
+    }).catch(function(){ inflight = false; toast('連線失敗,再試一次'); poll(); });
+  });
+
+  var fails = 0;
+  function poll(){
+    fetch('/api/votes?clientId=' + encodeURIComponent(clientId), {cache:'no-store'})
+      .then(function(r){ return r.json(); })
+      .then(function(d){
+        fails = 0; document.getElementById('offline').classList.remove('on');
+        render(d);
+      })
+      .catch(function(){
+        if(++fails >= 2) document.getElementById('offline').classList.add('on');
+      });
+  }
+  poll();
+  setInterval(poll, 2000);
+  document.addEventListener('visibilitychange', function(){ if(!document.hidden) poll(); });
+})();
+</script>
+</body>
+</html>
