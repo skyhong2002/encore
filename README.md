@@ -63,7 +63,11 @@ tracks/
 - 筆電和觀眾手機**連同一個手機熱點**。整套只吃區域網路,**不需要網際網路**。
 - 啟動時終端機會印出偵測到的 IP 和觀眾網址,大螢幕 QR 自動指過去。
 - 熱點 IP 變了(重開熱點)→ 重啟 `./start.sh` 就好。
-- 有自己網域的話:`PUBLIC_URL=http://encore.example.com:8080 ./start.sh`,QR 和看板就會顯示這個網址(DNS A record 自己指到筆電在熱點上的 IP)。
+- 已備好網域 **`encore.harmonica.nycu.club`**(nycu.club DNS 面板的 A record,TTL 1 分鐘,proxy 關閉),目前指向 `172.20.10.2` — iPhone 熱點下筆電最常拿到的 IP。演出時:
+  ```bash
+  PUBLIC_URL=http://encore.harmonica.nycu.club:8080 ./start.sh
+  ```
+  開演前用 `ifconfig | grep 172.20.10` 確認筆電真的拿到 `172.20.10.2`;不是的話去 https://nycu.club/dashboard/dns 把記錄改成實際 IP(TTL 只有 1 分鐘,改完馬上生效)。注意:觀眾手機要能解析這個網域需要網際網路 DNS 查詢——手機連你的熱點本來就有行動網路,所以沒問題;若熱點完全斷網,就改回不帶 `PUBLIC_URL` 的純 IP 模式。
 - 偵測到多個網卡選錯時:`HOST_IP=172.20.10.2 ./start.sh`。
 
 ## 演出小抄
