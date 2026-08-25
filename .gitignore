@@ -1,0 +1,9 @@
+node_modules/
+data/
+tracks/*
+!tracks/README.md
+tracks-demo/*.mp4
+tracks-demo/*.mp3
+tracks-demo/*.vocal.m4a
+*.vocal.m4a
+.DS_Store
