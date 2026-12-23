@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0f1a">
-<title>掃碼點歌 · 口琴 Live</title>
+<title>點一首歌 · 口琴 Live</title>
 <link rel="icon" href="/static/logo.svg" type="image/svg+xml">
 <style>
   :root{
@@ -71,7 +71,7 @@
   .v b{font-size:19px; font-weight:700; margin-right:4px; color:var(--ink)}
   .add{display:grid; place-items:center; width:38px; height:38px; border-radius:50%; background:#332c20;
     border:1px solid #755929; color:var(--accent); font:24px/1 system-ui}
-  .lead .add{background:var(--accent); color:var(--accent-ink)}
+  .song .live{color:#77e4ac}
   [aria-disabled=true] .add{opacity:.35}
   .closed .add{display:none}
   .empty{padding:32px 16px; border:1px dashed #52617b; border-radius:14px; text-align:center; line-height:1.8}
@@ -96,7 +96,7 @@
     <defs><linearGradient id="gold"><stop stop-color="#ffc94d" stop-opacity=".18"/><stop offset=".55" stop-color="#ffc94d"/><stop offset="1" stop-color="#ff8a3d" stop-opacity=".25"/></linearGradient></defs>
     <path stroke="url(#gold)" stroke-width="5" stroke-linecap="round" d="M4 38v4 M12 34v12 M20 29v22 M28 36v8 M36 22v36 M44 12v56 M52 25v30 M60 32v16 M68 19v42 M76 6v68 M84 25v30 M92 36v8 M100 29v22 M108 15v50 M116 24v32 M124 35v10 M132 28v24 M140 21v38 M148 30v20 M156 37v6 M164 33v14 M172 38v4"/>
   </svg>
-  <h1>掃碼點歌</h1>
+  <h1>點一首歌</h1>
   <p id="hint">點歌名就投一票，可以重複投給同一首。</p>
 </header>
 <div id="now" hidden><b>正在吹</b><span id="nowTitle"></span></div>
@@ -188,9 +188,11 @@
       const notes = [];
       if(pending === s.id) notes.push('送出中…');
       if(mine) notes.push('你投了 ' + mine + ' 票');
-      if(!s.playable) notes.push('待補檔');
+      const playing = nowPlaying?.songId === s.id;
+      if(playing) notes.push(left ? '演奏中 · 可再點' : '演奏中');
+      if(!s.playable) notes.push('準備中');
       detail.hidden = !notes.length;
-      detail.className = mine ? 'mine' : '';
+      detail.className = playing ? 'live' : mine ? 'mine' : '';
       setText(detail,notes.join(' · '));
       const votes = btn.querySelector('b');
       if(votes.textContent && Number(votes.textContent) < s.votes) btn.querySelector('.v').classList.add('bump');
@@ -223,6 +225,27 @@
     } finally { clearTimeout(deadline); }
   }
 
+  // 手指按住、捲動或連投時維持原順序，票數和剩餘額度仍以伺服器為準。
+  let orderTimer, touching = false;
+  function sortSongs(){
+    data.songs.sort((a,b) => b.votes-a.votes || a.title.localeCompare(b.title,'zh-Hant'));
+  }
+  function holdOrder(){
+    clearTimeout(orderTimer);
+    orderTimer = setTimeout(() => {
+      orderTimer = null;
+      if(data && !touching && !pending){ sortSongs(); render(); }
+    }, 1200);
+  }
+  $('list').addEventListener('pointerdown', () => { touching = true; });
+  function release(){
+    if(touching){ touching = false; holdOrder(); }
+  }
+  window.addEventListener('pointerup', release);
+  window.addEventListener('pointercancel', release);
+  window.addEventListener('blur', release);
+  window.addEventListener('scroll', holdOrder, {passive:true});
+
   async function poll(){
     if(polling || pending) return;
     polling = true;
@@ -231,8 +254,13 @@
       const next = await request('/api/votes?clientId=' + encodeURIComponent(clientId));
       if(pending || data !== previous) return;
       if(data && next.roundId !== data.roundId) toast('新一輪開始，可以點歌囉！');
-      next.songs.sort((a,b) => b.votes-a.votes || a.title.localeCompare(b.title,'zh-Hant'));
+      const keepOrder = data && data.roundId === next.roundId && (touching || orderTimer);
+      if(keepOrder){
+        const order = new Map(data.songs.map((song,i) => [song.id,i]));
+        next.songs.sort((a,b) => (order.get(a.id) ?? Infinity) - (order.get(b.id) ?? Infinity));
+      }
       data = next;
+      if(!keepOrder) sortSongs();
       offline = false;
     } catch(e){
       if(!pending && data === previous) offline = true;
@@ -274,6 +302,7 @@
       toast('未確認投票結果，連線恢復後請核對票數');
     } finally {
       pending = null;
+      holdOrder();
       render();
       poll();
     }

@@ -56,7 +56,22 @@
   #sseDot{display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--red); margin-right:6px}
   #sseDot.on{background:var(--green)}
 
-  #views{display:none}
+  #views,#openScreenMobile{display:none}
+  #openScreen{font-size:14px; padding-inline:10px}
+  #routeBar{display:flex; align-items:center; gap:8px; font-size:14px; color:#ffdda0}
+  #routeBar span{flex:1; min-width:0}
+  #routeBar button{font-size:13px; padding:5px 10px; min-height:32px; background:#33291a; color:var(--accent); border-color:#80622a}
+  #routeBar.safe{color:var(--green)}
+  #searchHint{display:none; color:var(--dim); font-size:13px}
+  #searchBox:focus-within #searchHint{display:block; position:absolute; left:0; top:100%; z-index:1;
+    border:1px solid #52617b; background:#131927; padding:6px 10px; border-radius:8px; width:max-content; max-width:100%}
+  body.performing .go{background:#1a2133; border:1px solid var(--line2); color:var(--ink)}
+  body.performing .go:hover{border-color:var(--accent)}
+  @media(min-width:860px) and (min-height:520px){
+    #side{display:flex; flex-direction:column}
+    .sideSec{flex:none}
+    .audio{order:-1}
+  }
   #cols{flex:1; display:flex; min-height:0}
   #main{flex:1; display:flex; flex-direction:column; min-width:0}
   #side{flex:0 0 clamp(276px,25vw,340px); overflow-y:auto; border-left:1px solid var(--line); background:#111725b3}
@@ -197,7 +212,7 @@
   @media(max-width:1099px){h1 span{display:none}}
   @media(pointer:coarse){button,select{min-height:44px} .vgroup button{min-height:44px; min-width:44px} #bar{height:44px}}
 
-  /* ---------- 手機、窄視窗、矮視窗:整頁捲動,控制台黏在底部 ---------- */
+  /* ---------- 手機、窄視窗、矮視窗:整頁捲動，控制台黏在底部 ---------- */
   @media(max-width:859px),(max-height:519px){
     html{scroll-padding:118px 0 calc(var(--deck-h) + 10px)}
     body{height:auto; min-height:100vh; min-height:100dvh; overflow:visible}
@@ -206,6 +221,10 @@
     header{flex-wrap:wrap; padding:8px 12px; border:none}
     header img{width:32px; height:32px}
     #extractSt{order:9; flex:1 0 100%; max-width:100%}
+    #openScreen{display:none}
+    #openScreenMobile{display:inline-flex}
+    #routeBar{font-size:13px; gap:6px}
+    #routeBar button{padding:4px 8px; min-height:44px}
     #views{display:flex; gap:4px; padding:4px 12px; position:sticky; top:0; z-index:12; background:var(--bg); border-block:1px solid var(--line)}
     #views button{flex:1; border-color:transparent; background:none; color:var(--dim); font-weight:600; font-size:15px; padding-inline:4px}
     #views button[aria-pressed=true]{background:#33291a; color:var(--accent); border-color:#755929}
@@ -285,6 +304,7 @@
 <header>
   <img class="logo" src="/static/logo.svg" alt="">
   <h1>演奏控制台 <span id="group">竹韻口琴社 · 攤位點歌</span></h1>
+  <button type="button" id="openScreen">開大螢幕 ↗</button>
   <span class="st" id="extractSt"></span>
   <span class="st"><span id="sseDot"></span><span id="sseText">連線中</span></span>
   <span class="st">第 <b id="roundId">–</b> 輪</span>
@@ -301,23 +321,24 @@
     <div id="toolbar">
       <div id="searchBox">
         <svg class="i" aria-hidden="true"><use href="#i-find"/></svg>
-        <input type="text" id="search" inputmode="search" enterkeyhint="go" autocomplete="off" spellcheck="false" placeholder="搜尋曲目" aria-label="搜尋曲目,按 Enter 開吹第一個結果" title="按 Enter 開吹第一個結果">
+        <input type="text" id="search" inputmode="search" enterkeyhint="go" autocomplete="off" spellcheck="false" placeholder="搜尋曲目" aria-describedby="searchHint" aria-label="搜尋曲目，按 Enter 開吹第一個結果" title="按 Enter 開吹第一個結果">
+        <span id="searchHint">Enter 播放第一筆，演奏中會先確認</span>
         <button type="button" id="clearSearch" aria-label="清除搜尋" hidden><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
       </div>
       <span id="songCount" role="status"></span>
       <button type="button" class="tool" id="rescanBtn" aria-label="重新掃描曲庫" title="把新丟進 tracks/ 的檔案掃進來"><svg class="i" aria-hidden="true"><use href="#i-scan"/></svg><span class="lbl">重新掃描</span></button>
-      <button type="button" class="tool" id="addBtn" aria-label="臨時加歌" title="先把曲名放進投票清單,檔案之後再補"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg><span class="lbl">臨時加歌</span></button>
+      <button type="button" class="tool" id="addBtn" aria-label="臨時加歌" title="先把曲名放進投票清單，檔案之後再補"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg><span class="lbl">臨時加歌</span></button>
     </div>
-    <ul id="songs" role="list" aria-label="曲目,上下鍵選歌,Enter 開吹"></ul>
+    <ul id="songs" role="list" aria-label="曲目，上下鍵選歌,Enter 開吹"></ul>
   </main>
 
   <aside id="side" aria-label="票數與設定">
     <section class="sideSec tally">
-      <h2>即時票數 <span id="voteTotal"></span></h2>
+      <h2>即時排行 <span id="voteTotal"></span></h2>
       <ol id="rank" role="list"></ol>
       <button type="button" id="resetBtn">這一輪結束(清票)</button>
     </section>
-    <section class="sideSec setup">
+    <section class="sideSec setup audio">
       <h2>音訊輸出</h2>
       <label class="devrow">伴奏 → 音響<select id="devA"><option value="">系統預設輸出</option></select></label>
       <label class="devrow">導唱 → 耳機<select id="devB"><option value="">系統預設輸出</option></select></label>
@@ -328,12 +349,12 @@
       <h2>觀眾入口</h2>
       <img id="qrMini" alt="觀眾點歌頁 QR code" hidden>
       <div class="url" id="pubUrl"></div>
-      <button type="button" id="openScreen">開大螢幕看板 ↗</button>
+      <button type="button" id="openScreenMobile">開大螢幕看板 ↗</button>
     </section>
     <section class="sideSec setup">
       <h2>鍵盤快捷鍵</h2>
       <dl id="keysHelp">
-        <dt><kbd>空白</kbd></dt><dd>播放/暫停,倒數中則取消</dd>
+        <dt><kbd>空白</kbd></dt><dd>播放/暫停，倒數中則取消</dd>
         <dt><kbd>↑</kbd> <kbd>↓</kbd></dt><dd>選歌</dd>
         <dt><kbd>Enter</kbd></dt><dd>開吹選取的歌</dd>
         <dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>倒退/快轉 5 秒</dd>
@@ -351,6 +372,11 @@
 <section id="deck" data-phase="idle" aria-label="播放控制台">
   <div id="netBar" class="alert" role="alert" hidden><span id="netMsg"></span><button type="button" id="netRetry">立即重連</button></div>
   <div id="deckErr" class="alert" role="alert" hidden><span id="deckErrMsg"></span><button type="button" id="errRetry">再試一次</button><button type="button" id="errClose">關閉</button></div>
+  <div id="routeBar">
+    <span id="routeText" role="status"></span>
+    <button id="routeMute" type="button">靜音導唱</button>
+    <button id="routeSetup" type="button">音訊設定</button>
+  </div>
   <div id="deckTop">
     <div id="transport" role="group" aria-label="播放">
       <button type="button" id="backBtn" aria-label="倒退 5 秒" title="倒退 5 秒(←)">−5 秒</button>
@@ -380,7 +406,7 @@
     <div class="vgroup"><label for="volA">伴奏</label><input type="range" id="volA" min="0" max="100" value="100"><span class="val" id="volAv">100</span></div>
     <div class="vgroup"><label for="volB">導唱</label><input type="range" id="volB" min="0" max="100" value="80"><span class="val" id="volBv">80</span>
       <button type="button" id="muteB" aria-pressed="false" title="導唱靜音(M)">靜音</button></div>
-    <div class="vgroup" id="offsetWrap" title="藍牙耳機人聲會慢,把導唱提前來補償"><label for="offset">導唱偏移</label>
+    <div class="vgroup" id="offsetWrap" title="藍牙耳機人聲會慢，把導唱提前來補償"><label for="offset">導唱偏移</label>
       <button type="button" class="step" data-step="-10" aria-label="導唱偏移減 10 毫秒">−</button>
       <input type="range" id="offset" min="-500" max="500" step="10" value="0">
       <button type="button" class="step" data-step="10" aria-label="導唱偏移加 10 毫秒">+</button><span class="val" id="offsetVal">0 ms</span></div>
@@ -403,7 +429,7 @@
 
 <dialog id="gesture" aria-labelledby="gestureTitle">
   <h2 id="gestureTitle">瀏覽器擋住了自動播放</h2>
-  <p>按「解鎖並播放」就會出聲,之後不會再問。</p>
+  <p>按「解鎖並播放」就會出聲，之後不會再問。</p>
   <div class="btnRow"><button type="button" id="gestureCancel">先不播</button><button type="button" class="pri" id="gestureBtn">解鎖並播放</button></div>
 </dialog>
 <dialog id="ask" aria-labelledby="askTitle" aria-describedby="askBody">
@@ -461,7 +487,7 @@
         return d;
       });
     }, function(){
-      var e = new Error('連不到伺服器,請確認 Encore 還在執行'); e.offline = true; throw e;
+      var e = new Error('連不到伺服器，請確認 Encore 還在執行'); e.offline = true; throw e;
     }).finally(function(){ clearTimeout(timer); });
   }
   function busy(btn, label, work){
@@ -541,8 +567,8 @@
     var pre = askPermission
       ? md.getUserMedia({audio:true}).then(function(st){ st.getTracks().forEach(function(t){t.stop();}); dev.perm = ''; })
         .catch(function(e){
-          dev.perm = e.name==='NotAllowedError' ? '麥克風權限被擋住,所以看不到裝置名稱。請按網址列左邊的圖示允許麥克風,再按「重抓裝置」。'
-            : e.name==='NotFoundError' ? '找不到麥克風,瀏覽器因此不給裝置名稱。接上任何一支麥克風或耳麥再重抓。'
+          dev.perm = e.name==='NotAllowedError' ? '麥克風權限被擋住，所以看不到裝置名稱。請按網址列左邊的圖示允許麥克風，再按「重抓裝置」。'
+            : e.name==='NotFoundError' ? '找不到麥克風，瀏覽器因此不給裝置名稱。接上任何一支麥克風或耳麥再重抓。'
             : '拿不到裝置名稱('+e.name+'),請再按一次「重抓裝置」。';
         })
       : Promise.resolve();
@@ -552,7 +578,7 @@
       dev.noLabels = !!outs.length && outs.every(function(d){ return !d.label; });
       if(!dev.noLabels && !dev.none) dev.perm = '';
       var lost = [fillRoute('A', outs), fillRoute('B', outs)].filter(Boolean);
-      if(lost.length) toast(lost.join('、')+' 沒有接上,先改用系統預設輸出', true);
+      if(lost.length) toast(lost.join('、')+' 沒有接上，先改用系統預設輸出', true);
       return applySinks();
     }).then(function(){ return !dev.perm && !dev.none; }).catch(function(e){
       dev.perm = '讀不到裝置清單('+(e.name||'錯誤')+'),請再按一次「重抓裝置」。';
@@ -585,8 +611,14 @@
     var id = $('dev'+k).value;
     if((audio.sinkId||'') === id){ dev['err'+k] = ''; return Promise.resolve(); }
     return audio.setSinkId(id).then(function(){ dev['err'+k] = ''; }, function(e){
-      if(e.name === 'AbortError') return;
-      dev['err'+k] = (k==='A'?'伴奏':'導唱')+'切換失敗,聲音還在原本的裝置。請重選一次或按「重抓裝置」。';
+      if($('dev'+k).value !== id) return;
+      // 切換失敗時，選單與儲存值都回到瀏覽器實際使用的輸出。
+      var sel = $('dev'+k);
+      sel.value = audio.sinkId || '';
+      if(sel.selectedIndex < 0) sel.add(new Option('先前輸出（無法識別）', audio.sinkId, true, true));
+      save('host.dev'+k, sel.value);
+      save('host.dev'+k+'.label', sel.options[sel.selectedIndex].text);
+      dev['err'+k] = (k==='A'?'伴奏':'導唱')+'切換失敗，聲音還在原本的裝置。請重選一次或按「重抓裝置」。';
       toast((k==='A'?'伴奏':'導唱')+'輸出切換失敗', true);
     });
   }
@@ -594,23 +626,44 @@
     if(!supportSink){ renderDevStatus(); return Promise.resolve(); }
     return Promise.all([applySink('A', audA), applySink('B', audB)]).then(renderDevStatus);
   }
+  function sharedOutput(){
+    return !supportSink || (audA.sinkId || '') === (audB.sinkId || '');
+  }
+  function renderRoute(){
+    var same = sharedOutput(), quiet = muted() || !$('volB').valueAsNumber;
+    var noGuide = cur && !guideOk();
+    var risk = same && !quiet && !noGuide;
+    $('routeBar').hidden = !same || !!noGuide;
+    $('routeBar').classList.toggle('safe', !risk);
+    setText($('routeText'), risk ? '兩路同一輸出，導唱可能外放' : '兩路同一輸出，導唱已靜音');
+    $('routeMute').hidden = !risk;
+  }
+  $('routeMute').addEventListener('click', function(){
+    if(!muted()) toggleMute();
+    $('routeSetup').focus();
+  });
+  $('routeSetup').addEventListener('click', function(){
+    $('views').querySelector('[data-view=setup]').click();
+    if($('mixer').classList.contains('open')) $('moreBtn').click();
+    $('devA').focus();
+    $('devA').scrollIntoView({block:'center'});
+  });
   function renderDevStatus(){
     var out = [], add = function(level, msg){ out.push([level, msg]); };
-    if(!window.isSecureContext) add('err','這個網址不能選輸出裝置,請用 localhost 開啟。');
-    else if(!supportSink) add('err','這個瀏覽器不支援分開輸出,請改用 Chrome。');
+    if(!window.isSecureContext) add('err','這個網址不能選輸出裝置，請用 localhost 開啟。');
+    else if(!supportSink) add('err','這個瀏覽器不支援分開輸出，請改用 Chrome。');
     else {
       if(dev.errA) add('err', dev.errA);
       if(dev.errB) add('err', dev.errB);
-      if(dev.missA) add('err','伴奏的「'+dev.missA+'」沒接上,先走系統預設。接回後會自動切回。');
-      if(dev.missB) add('err','導唱的「'+dev.missB+'」沒接上,先走系統預設。接回後會自動切回。');
+      if(dev.missA) add('err','伴奏的「'+dev.missA+'」沒接上，先走系統預設。接回後會自動切回。');
+      if(dev.missB) add('err','導唱的「'+dev.missB+'」沒接上，先走系統預設。接回後會自動切回。');
       if(dev.perm) add('warn', dev.perm);
-      else if(dev.noLabels) add('warn','還看不到裝置名稱。按「重抓裝置」並允許麥克風,允許一次就好。');
-      else if(dev.none) add('warn','瀏覽器沒有回報任何輸出裝置,接好後按「重抓裝置」。');
-      if(!out.length){
-        if($('devA').value === $('devB').value) add('warn','兩路走同一個輸出,觀眾會聽到導唱。');
-        else add('ok','兩路已分開輸出。');
-      }
+      else if(dev.noLabels) add('warn','還看不到裝置名稱。按「重抓裝置」並允許麥克風，允許一次就好。');
+      else if(dev.none) add('warn','瀏覽器沒有回報任何輸出裝置，接好後按「重抓裝置」。');
+      if(!out.length && !sharedOutput()) add('ok','已選不同輸出，請用測試音確認兩路。');
     }
+    if(sharedOutput()) out.unshift(['warn','伴奏和導唱共用輸出，請先分流或靜音導唱。']);
+    renderRoute();
     $('devDot').hidden = !out.some(function(x){ return x[0] !== 'ok'; });
     (dev.test||[]).forEach(function(x){ out.push(x); });
     var html = out.map(function(x){ return '<li class="'+x[0]+'">'+esc(x[1])+'</li>'; }).join('');
@@ -619,19 +672,19 @@
   ['A','B'].forEach(function(k){
     $('dev'+k).addEventListener('change', function(){
       save('host.dev'+k, this.value); save('host.dev'+k+'.label', this.options[this.selectedIndex].text);
-      dev['miss'+k] = ''; dev.test = null; applySinks();
+      stopTest(); dev['miss'+k] = ''; dev.test = null; applySinks();
     });
   });
   $('devRefresh').addEventListener('click', function(){
-    dev.test = null;
+    stopTest(); dev.test = null;
     busy(this, '讀取中…', function(){ return loadDevices(true).then(function(ok){
-      toast(ok ? '裝置清單已更新' : '還拿不到完整的裝置清單,請看音訊輸出的說明', !ok); }); });
+      toast(ok ? '裝置清單已更新' : '還拿不到完整的裝置清單，請看音訊輸出的說明', !ok); }); });
   });
   if(navigator.mediaDevices && navigator.mediaDevices.addEventListener)
     navigator.mediaDevices.addEventListener('devicechange', function(){ loadDevices(false); });
   loadDevices(false);
 
-  // 測試音:兩路各嗶一聲,確認接線
+  // 測試音:兩路各嗶一聲，確認接線
   var actx = null;
   function ctx(){ if(!actx) actx = new (window.AudioContext||window.webkitAudioContext)();
     if(actx.state==='suspended') actx.resume(); return actx; }
@@ -655,8 +708,8 @@
   function testRoute(k, freq, my){
     if(my !== testRun) return Promise.resolve();
     var name = k==='A' ? '伴奏' : '導唱', main = k==='A' ? audA : audB, sel = $('dev'+k);
+    if(!main.volume){ dev.test.push(['warn', name+'目前沒有音量，沒有送出測試音。']); renderDevStatus(); return Promise.resolve(); }
     var where = sel.options[sel.selectedIndex].text, a = testAudio = new Audio(), url = beepUrl(freq,.6);
-    if(!main.volume){ dev.test.push(['warn', name+'目前沒有音量,沒有送出測試音。']); renderDevStatus(); return Promise.resolve(); }
     a.src = url; a.volume = main.volume;
     return (supportSink && sel.value ? a.setSinkId(sel.value) : Promise.resolve())
       .then(function(){ if(my === testRun) return a.play(); })
@@ -666,15 +719,15 @@
       .then(function(){ URL.revokeObjectURL(url); if(my === testRun) renderDevStatus(); });
   }
   $('devTest').addEventListener('click', function(){
-    if(cur){ toast('播放中不能測試,先按停止'); return; }
+    if(cur){ toast('播放中不能測試，先按停止'); return; }
     if(this._busy) return;
     stopTest(); dev.test = []; renderDevStatus();
     var my = testRun;
-    toast('先伴奏低音,再導唱高音');
+    toast('先伴奏低音，再導唱高音');
     busy(this, '測試中…', function(){ return testRoute('A',440,my).then(function(){ return testRoute('B',880,my); }); });
   });
 
-  // ---------- 大螢幕:正在播放/倒數(依序送出,過期的不送) ----------
+  // ---------- 大螢幕:正在播放/倒數(依序送出，過期的不送) ----------
   var showQ = Promise.resolve(), nowDirty = false;
   function sendShow(path, body, valid, failed){
     showQ = showQ.then(function(){ if(valid()) return api(path, body); }).catch(function(e){ if(failed) failed(e); });
@@ -688,7 +741,7 @@
     });
   }
 
-  // ---------- 倒數嗶(兩短一長,間隔一秒) ----------
+  // ---------- 倒數嗶(兩短一長，間隔一秒) ----------
   var count = null;            // { timers:[], beeps:[], n }
   function beepOsc(freq, dur, when){
     var c = ctx(), o = c.createOscillator(), g = c.createGain();
@@ -758,7 +811,7 @@
   }
 
   function guideOk(){ return !!cur && cur.guide === 'ok'; }
-  function guideFailed(){ if(guideOk()){ cur.guide = 'fail'; renderDeck(); toast('導唱載入失敗,伴奏照常播放', true); } }
+  function guideFailed(){ if(guideOk()){ cur.guide = 'fail'; renderDeck(); toast('導唱載入失敗，伴奏照常播放', true); } }
   function playGuide(){
     if(!guideOk()) return;
     var my = take;
@@ -783,11 +836,24 @@
     });
   }
 
-  function startSong(song){
-    if(!song.playable){ toast('「'+song.title+'」還沒有檔案,先丟進 tracks/ 再重新掃描', true); return; }
+  function startSong(song, confirmed){
+    if(cur && song.playable && !confirmed){
+      var replay = cur.id === song.id;
+      ask({ title:replay ? '從頭重播？' : '換歌？',
+        body:'將中斷「'+cur.title+'」，從頭播放「'+song.title+'」。',
+        ok:replay ? '重播' : '換歌',
+        run:function(){
+          var next = songs.find(function(s){ return s.id === song.id; });
+          if(!next || !next.playable) return Promise.reject(new Error('曲目已變更，請重新選歌。'));
+          startSong(next, true);
+          return Promise.resolve('已選「'+next.title+'」');
+        } });
+      return;
+    }
+    if(!song.playable){ toast('「'+song.title+'」還沒有檔案，先丟進 tracks/ 再重新掃描', true); return; }
     loadSong(song);
     var my = take;
-    // 等 metadata 好再開始倒數,倒數完立即出聲
+    // 等 metadata 好再開始倒數，倒數完立即出聲
     audA.addEventListener('loadedmetadata', function(){
       if(my !== take) return;
       if(countOn) runCountdown(function(){ setPhase('loading'); playPair(); });
@@ -823,10 +889,10 @@
   function failSong(){
     var song = cur, code = audA.error && audA.error.code;
     if(!song) return;
-    var why = !es || es.readyState !== 1 ? '連不到伺服器,檔案載不進來。'
-      : code === 3 ? '檔案解不開,可能損壞了。'
+    var why = !es || es.readyState !== 1 ? '連不到伺服器，檔案載不進來。'
+      : code === 3 ? '檔案解不開，可能損壞了。'
       : code === 2 ? '載入到一半中斷了。'
-      : '找不到檔案或格式不支援,檔案可能被移走了。可以重新掃描曲庫。';
+      : '找不到檔案或格式不支援，檔案可能被移走了。可以重新掃描曲庫。';
     failedId = song.id;
     stopAll();
     $('deckErr').hidden = false;
@@ -862,7 +928,7 @@
     audA.preservesPitch = true; audB.preservesPitch = true;
     $('rateLbl').textContent = rate.toFixed(2)+'×';
     $('rateLbl').classList.toggle('on', rate !== 1);
-    $('rateLbl').setAttribute('aria-label', '速度 '+rate.toFixed(2)+' 倍,按下回原速');
+    $('rateLbl').setAttribute('aria-label', '速度 '+rate.toFixed(2)+' 倍，按下回原速');
     setAttr($('slower'), 'aria-disabled', rate <= .6); setAttr($('faster'), 'aria-disabled', rate >= 1);
     if(!silent){ toast('速度 '+rate.toFixed(2)+'×'); pushTransport(); }
   }
@@ -874,8 +940,11 @@
   function muted(){ return $('muteB').classList.contains('on'); }
   function applyVols(){
     audA.volume = $('volA').value/100; $('volAv').textContent = $('volA').value;
+    // 行動瀏覽器可能只允許系統控制音量，靜音仍須直接作用在媒體上。
+    audB.muted = muted() || $('volB').valueAsNumber === 0;
     audB.volume = muted() ? 0 : $('volB').value/100;
     $('volBv').textContent = $('volB').value;
+    renderRoute();
   }
   $('volA').addEventListener('input', function(){ applyVols(); save('host.volA', this.value); });
   $('volB').addEventListener('input', function(){ applyVols(); save('host.volB', this.value); });
@@ -960,6 +1029,8 @@
   // ---------- 播放控制台 ----------
   function renderDeck(){
     var starting = phase==='loading' || phase==='countdown', deck = $('deck');
+    renderRoute();
+    document.body.classList.toggle('performing', !!cur);
     var sel = cur ? null : visibleSongs().find(function(s){ return s.id === selId; });
     var other = !cur && state && state.nowPlaying;
     setAttr(deck, 'data-phase', phase);
@@ -973,14 +1044,14 @@
     setAttr($('playIcon'), 'href', starting ? '#i-x' : phase==='playing' ? '#i-pause' : '#i-play');
     $('playTxt').hidden = !starting;
     setAttr($('playBtn'), 'aria-label', phase==='countdown' ? '取消倒數' : starting ? '取消載入' : phase==='playing' ? '暫停' : cur ? '繼續播放' : '播放');
-    // 沒在播時,停止鍵仍可清掉大螢幕上殘留的歌
+    // 沒在播時，停止鍵仍可清掉大螢幕上殘留的歌
     setAttr($('stopBtn'), 'aria-disabled', !cur && !other);
     setAttr($('backBtn'), 'aria-disabled', !cur); setAttr($('fwdBtn'), 'aria-disabled', !cur);
     setAttr($('bar'), 'aria-disabled', !cur);
     var notes = [];
-    if(cur && !cur.hasInst) notes.push('無伴奏檔,改放 MV 原聲(含人聲)');
-    if(cur && cur.guide === 'none') notes.push('這首沒有導唱,只播伴奏');
-    if(cur && cur.guide === 'fail') notes.push('導唱載入失敗,只播伴奏');
+    if(cur && !cur.hasInst) notes.push('無伴奏檔，改放 MV 原聲(含人聲)');
+    if(cur && cur.guide === 'none') notes.push('這首沒有導唱，只播伴奏');
+    if(cur && cur.guide === 'fail') notes.push('導唱載入失敗，只播伴奏');
     if(other) notes.push('大螢幕目前顯示「'+other.title+'」,可能由另一個控制台播放');
     $('deckNote').hidden = !notes.length; setText($('deckNote'), notes.join(' · '));
   }
@@ -998,7 +1069,7 @@
     requestAnimationFrame(raf);
   };
   requestAnimationFrame(raf);
-  audA.addEventListener('timeupdate', checkLoop);   // 分頁在背景時 rAF 會停,循環照樣要動
+  audA.addEventListener('timeupdate', checkLoop);   // 分頁在背景時 rAF 會停，循環照樣要動
 
   function barSeek(e){
     var r = $('bar').getBoundingClientRect();
@@ -1025,8 +1096,8 @@
     e.preventDefault();
   });
 
-  // 播完就停,不接下一首
-  audA.addEventListener('ended', function(){ if(cur){ stopAll(); toast('播放完畢'); } });
+  // 播完就停，不接下一首
+  audA.addEventListener('ended', function(){ if(cur){ stopAll(); toast('播放完畢，票數保留。可在即時排行開新一輪。'); } });
   audA.addEventListener('playing', function(){ buffering = false; if(cur && phase!=='countdown') setPhase('playing'); });
   audA.addEventListener('waiting', function(){ if(phase==='playing'){ buffering = true; renderDeck(); } });
   audA.addEventListener('play', function(){ if(cur && audB.paused) playGuide(); pushTransport(); });   // 媒體鍵也會走到這裡
@@ -1044,7 +1115,7 @@
   $('fwdBtn').addEventListener('click', function(){ nudge(5); });
 
   // ---------- transport 回報(每秒) ----------
-  // 一次只送一筆,送的時候才取位置,避免慢的舊回報蓋掉新的
+  // 一次只送一筆，送的時候才取位置，避免慢的舊回報蓋掉新的
   var tBusy = false, tAgain = false, tSeek = false;
   function pushTransport(isSeek){
     tSeek = tSeek || !!isSeek;
@@ -1102,13 +1173,13 @@
     if(li._badge !== b) q('.badges').innerHTML = li._badge = b;
     setAttr(pick, 'aria-pressed', sel);
     del.hidden = !s.manual; setAttr(del, 'aria-label', '刪除「'+s.title+'」');
-    setText(go, !s.playable ? '缺檔' : on ? '重播' : '開吹');
+    setText(go, !s.playable ? '缺檔' : on ? '重播' : cur ? '換歌' : '開吹');
     setAttr(go, 'aria-label', go.textContent+'「'+s.title+'」'); setAttr(go, 'aria-disabled', !s.playable);
-    // 只有選取的那首在 Tab 順序裡,其他用上下鍵過去
+    // 只有選取的那首在 Tab 順序裡，其他用上下鍵過去
     pick.tabIndex = go.tabIndex = del.tabIndex = sel ? 0 : -1;
   }
   function renderSongs(){
-    if(pressing){ renderLater = true; return; }   // 手指還按著就先別重排,免得按到別首
+    if(pressing){ renderLater = true; return; }   // 手指還按著就先別重排，免得按到別首
     var list = visibleSongs(), box = $('songs'), q = $('search').value.trim();
     var focus = document.activeElement, hadFocus = box.contains(focus);
     $('clearSearch').hidden = !$('search').value;
@@ -1117,8 +1188,8 @@
       var key = !state ? 'wait' : songs.length ? 'miss:'+q : 'empty';
       if(!$('empty') || $('empty').dataset.key !== key){
         rows = {};
-        box.innerHTML = '<li id="empty">'+(!state ? '<b>正在載入曲庫…</b>連上伺服器後,曲目會自動出現。'
-          : songs.length ? '<b>找不到「'+esc(q)+'」</b>試試更短的關鍵字,或先把這首放進投票清單。<div class="btnRow"><button type="button" data-act="clear">清除搜尋</button><button type="button" data-act="add">臨時加歌</button></div>'
+        box.innerHTML = '<li id="empty">'+(!state ? '<b>正在載入曲庫…</b>連上伺服器後，曲目會自動出現。'
+          : songs.length ? '<b>找不到「'+esc(q)+'」</b>試試更短的關鍵字，或先把這首放進投票清單。<div class="btnRow"><button type="button" data-act="clear">清除搜尋</button><button type="button" data-act="add">臨時加歌</button></div>'
           : '<b>曲庫是空的</b>把「曲名.mp4」和「曲名.inst.mp3」丟進 tracks/,再按重新掃描。<div class="btnRow"><button type="button" data-act="scan">重新掃描</button><button type="button" data-act="add">臨時加歌</button></div>')+'</li>';
         $('empty').dataset.key = key;
       }
@@ -1171,7 +1242,7 @@
     if(e.key==='Enter' && !e.repeat){
       var s = visibleSongs()[0];
       if(s){ selId=s.id; renderSongs(); startSong(s); this.blur(); }
-      else if(this.value.trim()) toast('沒有符合的歌,試試更短的關鍵字');
+      else if(this.value.trim()) toast('沒有符合的歌，試試更短的關鍵字');
     }
     if(e.key==='Escape') this.blur();
   });
@@ -1182,7 +1253,7 @@
     var html = lb.length ? lb.map(function(r,i){
       return '<li class="rrow'+(i===0&&r.votes>0?' lead':'')+'"><span class="n">'+(i+1)+'</span>'
         + '<span class="t">'+esc(r.title)+'</span><span class="v">'+r.votes+'<span class="sr"> 票</span></span></li>';
-    }).join('') : '<li class="rnone">曲庫有歌之後,票數會出現在這裡。</li>';
+    }).join('') : '<li class="rnone">曲庫有歌之後，票數會出現在這裡。</li>';
     if($('rank')._html !== html) $('rank').innerHTML = $('rank')._html = html;
     setText($('voteTotal'), totalVotes() ? '共 '+totalVotes()+' 票' : '還沒有人投票');
   }
@@ -1201,7 +1272,7 @@
     setText($('pubUrl'), s.publicUrl);
     var qr = '/api/qr.png?url='+encodeURIComponent(s.publicUrl);
     if($('qrMini')._qr !== qr || (back && qrFailed)){ qrFailed = false; $('qrMini')._qr = qr; $('qrMini').src = qr; }
-    // 斷線期間沒送到的、或伺服器重啟後忘掉的演出狀態,補回大螢幕
+    // 斷線期間沒送到的、或伺服器重啟後忘掉的演出狀態，補回大螢幕
     if(nowDirty || (back && cur && (!s.nowPlaying || s.nowPlaying.songId !== cur.id))){ nowDirty = false; sendNow(); if(cur) pushTransport(true); }
     renderSongs(); renderRank(); renderDeck();
   }
@@ -1217,8 +1288,8 @@
     } else if(!dropTimer){
       dropTimer = setTimeout(function(){      // 一閃即逝的斷線不打擾演出
         $('netBar').hidden = false;
-        $('netMsg').textContent = '與伺服器失去連線,票數和大螢幕暫停更新,正在自動重連。'
-          + (cur ? '目前這首先別停,也別重新整理。' : '請確認 Encore 還在執行。');
+        $('netMsg').textContent = '與伺服器失去連線，票數和大螢幕暫停更新，正在自動重連。'
+          + (cur ? '目前這首先別停，也別重新整理。' : '請確認 Encore 還在執行。');
       }, 1500);
     }
   }
@@ -1239,11 +1310,11 @@
     var before = songs.length;
     busy($('rescanBtn'), '掃描中…', function(){ return api('/api/rescan').then(function(r){
       var n = (r.songs||[]).length, diff = n - before;
-      toast('掃描完成,共 '+n+' 首'+(diff ? '('+(diff>0?'多':'少')+' '+Math.abs(diff)+' 首)' : ''));
+      toast('掃描完成，共 '+n+' 首'+(diff ? '('+(diff>0?'多':'少')+' '+Math.abs(diff)+' 首)' : ''));
     }); });
   }
   function addSong(prefill){
-    ask({ title:'臨時加歌', body:'先進投票清單,之後把檔案丟進 tracks/ 再重新掃描,就會自動配上。',
+    ask({ title:'臨時加歌', body:'先進投票清單，之後把檔案丟進 tracks/ 再重新掃描，就會自動配上。',
       input:true, value:prefill||'', ok:'加入清單',
       run:function(t){ return api('/api/songs',{title:t}).then(function(r){
         var had = songs.some(function(s){ return s.id === r.id; });
@@ -1260,17 +1331,18 @@
   $('addBtn').addEventListener('click', function(){ addSong(''); });
   $('resetBtn').addEventListener('click', function(){
     var n = totalVotes();
-    ask({ title:'結束這一輪並清票?', body:'目前'+(n ? '共 '+n+' 票,清掉後無法復原' : '還沒有票')+'。觀眾的 '+((state&&state.maxVotes)||3)+' 票額度會重置。',
-      ok:'清票,開新一輪', danger:true,
+    ask({ title:'結束這一輪並清票?', body:'目前'+(n ? '共 '+n+' 票，清掉後無法復原' : '還沒有票')+'。觀眾的 '+((state&&state.maxVotes)||3)+' 票額度會重置。',
+      ok:'清票，開新一輪', danger:true,
       run:function(){ return api('/api/round/reset').then(function(){ return '已開新的一輪'; }); } });
   });
+  $('openScreenMobile').addEventListener('click', function(){ $('openScreen').click(); });
   $('openScreen').addEventListener('click', function(){
     window.open('/screen','encore-screen','noopener');
-    toast('把新視窗拖到外接螢幕,按 F 全螢幕');
+    toast('把新視窗拖到外接螢幕，按 F 全螢幕');
   });
 
   // ---------- 鍵盤 ----------
-  // 用 Tab 走到按鈕時,空白/Enter 按的是那顆按鈕;用滑鼠點過按鈕後,空白/Enter 仍是演出快捷鍵
+  // 用 Tab 走到按鈕時，空白/Enter 按的是那顆按鈕;用滑鼠點過按鈕後，空白/Enter 仍是演出快捷鍵
   var byKey = false, swallowUp = false;
   document.addEventListener('pointerdown', function(){ byKey = false; }, true);
   document.addEventListener('keyup', function(e){ if(e.key===' ' && swallowUp){ swallowUp = false; e.preventDefault(); } });

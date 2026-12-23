@@ -60,13 +60,13 @@
   @keyframes bump{45%{transform:scale(1.15); color:white}}
   ol.rank li.none{display:block; text-align:center; color:#c2cee6; line-height:1.7; font-size:clamp(15px,2.6vmin,40px)}
   @media(max-aspect-ratio:1/1){
-    #standby{grid-template-columns:minmax(0,1fr); align-content:safe center; gap:2.4vh; padding:2vh 5vw}
+    #standby{grid-template-columns:minmax(0,1fr); align-content:safe center; gap:1.8vh; padding:1.5vh 5vw}
     .left{gap:1.4vh}
     h1{font-size:min(11vw,6vh)}
     .sub{font-size:clamp(14px,2.1vh,26px)}
-    .qrwrap{gap:1.2vh}
+    .qrwrap{gap:.85vh}
     .qrcard{font-size:min(4.5vw,2vh)}
-    .qrcard img{width:min(44vw,20vh)}
+    .qrcard img{width:min(44vw,19vh)}
     .qrhint{font-size:clamp(16px,2.2vh,32px)}
     .board h2{font-size:clamp(17px,2.4vh,36px); margin-bottom:1.25vh}
     #rankBig li{font-size:clamp(14px,min(4.5vw,2.18vh),36px); padding:.26em .6em}
@@ -80,6 +80,7 @@
     .left>div:nth-child(2){align-self:start}
     h1{font-size:min(8vw,5vh); line-height:1.25; text-wrap:balance}
     .sub{font-size:14px; text-wrap:balance}
+    .qrwrap .network{font-size:12px}
     .qrwrap{grid-column:2; grid-row:1/3; width:41vw; gap:1vh}
     .qrcard img{width:min(31vw,19vh)}
     .qrcard{font-size:min(3.4vw,2vh)}
@@ -96,35 +97,65 @@
   }
 
   /* ---------- 演出畫面 ---------- */
-  #stage{position:fixed; inset:0; z-index:3; opacity:0; pointer-events:none; transition:opacity .5s ease; background:#000;}
-  #stage.on{opacity:1;}
-  #standby.off{opacity:0; pointer-events:none;}
-  video{position:absolute; inset:0; width:100%; height:100%; object-fit:contain; background:#000;}
-  #novid{position:absolute; inset:0; display:none; align-items:center; justify-content:center; text-align:center;
-    background:radial-gradient(900px 600px at 50% 40%, rgba(255,138,61,.2), #070a12 70%);}
-  #novid div{font-weight:900; line-height:1.2; padding:0 6vw;}
-  #novid small{display:block; font-size:.3em; color:var(--dim); margin-top:1em; letter-spacing:.2em;}
-
-  .overlay{position:absolute; left:0; right:0; bottom:0; z-index:4;
-    display:flex; align-items:flex-end; gap:2vw; padding:3vh 3vw;
-    background:linear-gradient(to top, rgba(4,6,12,.94) 12%, rgba(4,6,12,.72) 55%, transparent 100%);}
-  .ov-main{flex:1; min-width:0;}
+  #stage{position:fixed; inset:0; z-index:3; opacity:0; pointer-events:none; transition:opacity .5s ease;
+    background:var(--bg); display:grid; grid-template-columns:minmax(0,1fr) 31vw;
+    grid-template-rows:minmax(0,1fr) auto; grid-template-areas:"media voting" "title voting"}
+  #stage.on{opacity:1}
+  #standby.off{opacity:0; pointer-events:none}
+  video{grid-area:media; width:100%; height:100%; min-height:0; object-fit:contain; background:#000}
+  #novid{grid-area:media; display:none; align-items:center; justify-content:center; text-align:center;
+    background:radial-gradient(ellipse at center,#492c18,#080b13 78%); overflow:hidden}
+  #novid div{font-weight:900; line-height:1.25; padding:0 4vw; overflow-wrap:anywhere; font-size:min(6vw,10vh);
+    display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:5; overflow:hidden}
+  #novid small{display:block; font-size:max(.32em,14px); color:#c2cee6; margin-top:1em; letter-spacing:.15em}
+  #stage.no-video video,#stage.no-video .ov-title{display:none}
+  #stage.no-video #novid{display:flex}
+  #stage.paused .eq i{animation:none; height:.3em}
+  .ov-main{grid-area:title; min-width:0; padding:2.5vh 3vw; background:linear-gradient(100deg,#251e17,#11192c)}
   .ov-label{display:flex; align-items:center; gap:.55em; font-size:clamp(14px,1.5vw,26px);
     font-weight:800; letter-spacing:.24em; color:var(--accent); margin-bottom:.5vh;}
   .eq{display:inline-flex; gap:3px; align-items:flex-end; height:1em;}
   .eq i{width:4.5px; background:var(--accent); border-radius:2px; animation:eq .85s ease-in-out infinite;}
   .eq i:nth-child(2){animation-delay:.14s} .eq i:nth-child(3){animation-delay:.28s} .eq i:nth-child(4){animation-delay:.42s}
   @keyframes eq{0%,100%{height:.22em}50%{height:1em}}
-  .ov-title{font-size:clamp(30px,4.6vw,92px); font-weight:900; line-height:1.06; letter-spacing:-.015em;
-    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
-    text-shadow:0 4px 40px rgba(0,0,0,.9);}
-  .ov-board{flex:0 0 min(30vw,440px); background:var(--panel); border:1px solid var(--line);
-    border-radius:16px; padding:1.1vh 1vw; backdrop-filter:blur(10px);}
-  .ov-board h2{font-size:clamp(11px,1.05vw,18px); letter-spacing:.18em; color:var(--dim); font-weight:800; margin-bottom:.7vh;}
-  .ov-qr{flex:0 0 auto; max-width:25vw; overflow-wrap:anywhere; text-align:center; display:flex; flex-direction:column; align-items:center; gap:.7vh;}
-  .ov-qr .qrcard{font-size:min(1vw,1.55vh); padding:1em; border-radius:12px; box-shadow:0 0 0 3px rgba(255,201,77,.3);}
-  .ov-qr img{width:min(9.5vw,15vh); height:min(9.5vw,15vh);}
-  .ov-qr span{font-size:clamp(11px,1.05vw,19px); font-weight:800; color:var(--accent); letter-spacing:.06em;}
+  .ov-title{font-size:min(4.4vw,6.5vh); font-weight:850; line-height:1.24; overflow-wrap:anywhere;
+    display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden}
+  .overlay{grid-area:voting; display:flex; flex-direction:column-reverse; align-items:center; justify-content:safe center;
+    gap:3vh; padding:2vh 1.6vw; border-left:1px solid var(--line); background:linear-gradient(155deg,#141b2a,#10182a)}
+  .ov-board{width:100%}
+  .ov-board h2{font-size:clamp(14px,2.35vmin,36px); color:#c6d2eb; margin-bottom:1.3vh}
+  .ov-board ol.rank{gap:.75vh}
+  .ov-board ol.rank li{font-size:clamp(13px,min(1.62vw,2.9vh),42px); padding:.38em .45em; gap:.55em}
+  .playingMark{color:#81e6ab; font-size:.68em; white-space:nowrap}
+  .ov-qr{display:flex; flex-direction:column; align-items:center; gap:1vh; text-align:center; max-width:100%}
+  .ov-qr .qrcard{font-size:min(2vw,3vh); margin-bottom:1vh}
+  .ov-qr img{width:min(21vw,29vh)}
+  .ov-qr span{font-size:clamp(13px,2.35vmin,34px); font-weight:750; color:var(--accent)}
+  .ov-qr .url{font-size:clamp(12px,1.8vmin,32px)}
+  .network{color:#c2cee6; font-size:clamp(13px,2.15vmin,32px); font-weight:600}
+  @media(max-aspect-ratio:1/1){
+    #stage{grid-template-columns:100%; grid-template-areas:"title" "media" "voting"; grid-template-rows:auto minmax(0,1fr) auto}
+    .ov-main{padding:2.5vh 5vw}
+    .ov-title{font-size:min(7.5vw,5vh)}
+    .overlay{flex-direction:column; gap:2vh; padding:2vh 5vw 3vh; border:0}
+    .ov-board h2{font-size:clamp(14px,2vh,30px); margin-bottom:.8vh}
+    .ov-board ol.rank{gap:.5vh}
+    .ov-board ol.rank li{font-size:clamp(14px,2.05vh,32px); padding:.25em .6em}
+    .ov-qr{display:grid; grid-template-columns:auto minmax(0,1fr); width:100%; column-gap:4vw; text-align:left}
+    .ov-qr .qrcard{grid-row:1/4; margin:0; font-size:1.55vh}
+    .ov-qr img{width:min(29vw,14vh)}
+    .ov-qr span{font-size:clamp(14px,2.1vh,32px)}
+    .network,.ov-qr .url{font-size:clamp(13px,1.9vh,28px)}
+    #novid div{font-size:8vw}
+  }
+  @media(max-height:520px) and (orientation:landscape){
+    .overlay{gap:1.7vh; padding:1vh 1.2vw}
+    .ov-board ol.rank li{font-size:12px; padding:.15em .3em}
+    .ov-qr{gap:.45vh}
+    .ov-qr img{width:22vh}
+    .ov-qr .qrcard{font-size:2.2vh}
+    .ov-board h2,.ov-qr span,.network,.ov-qr .url{font-size:12px}
+  }
 
   /* ---------- 倒數 ---------- */
   #count{position:fixed; inset:0; z-index:9; display:none; align-items:center; justify-content:center;
@@ -150,30 +181,6 @@
   #connection{right:auto; left:50%; transform:translateX(-50%); background:#81282b; color:white; text-align:center; width:max-content; max-width:90vw}
   .note{font-family:inherit; border:none; width:max-content; max-width:90vw}
   button:focus-visible{outline:3px solid var(--accent); outline-offset:3px}
-  .ov-board ol.rank{gap:.4vh}
-  .ov-board ol.rank li{font-size:clamp(12px,min(1.24vw,2.35vh),28px); padding:.15em .45em; gap:.6vw}
-  .ov-board ol.rank li.none{font-size:clamp(12px,1.2vw,25px)}
-  #novid{overflow:hidden; padding-bottom:22vh}
-  #novid div{overflow-wrap:anywhere; font-size:min(7vw,10vh); display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:5; overflow:hidden}
-  #stage.no-video video,#stage.no-video .ov-title{display:none}
-  #stage.no-video #novid{display:flex}
-  #stage.paused .eq i{animation:none; height:.3em}
-  @media(max-aspect-ratio:1/1){
-    .overlay{display:grid; grid-template-columns:minmax(0,1fr) auto; padding:2vh 4vw; gap:1vh 3vw; align-items:center;
-      background:linear-gradient(transparent,#070a12 22%)}
-    .ov-main{grid-column:1/-1}
-    .ov-title{font-size:clamp(22px,6vw,50px); line-height:1.22; white-space:normal; overflow-wrap:anywhere; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2}
-    .ov-board{padding:1.25vh 2vw}
-    .ov-board h2,.ov-qr span{font-size:clamp(12px,3.2vw,20px); letter-spacing:.04em}
-    .ov-board ol.rank li{font-size:clamp(12px,3.6vw,24px); gap:.5em}
-    .ov-qr{max-width:28vw}
-    .ov-qr .qrcard{font-size:2.3vw}
-    .ov-qr img{width:23vw; height:23vw}
-    #novid{padding-bottom:36vh}
-    #novid div{font-size:9vw}
-    #novid small{font-size:max(.35em,14px)}
-    video{height:66%}
-  }
   @media(prefers-reduced-motion:reduce){
     *,#count b,.eq i,ol.rank li.bump .vt{animation:none; transition:none!important}
     .eq i{height:.7em}
@@ -189,13 +196,14 @@
     <div><h1>口琴 Live 點歌</h1><p class="sub">你點什麼，<span>我們就吹什麼</span></p></div>
     <div class="qrwrap">
       <div class="qrcard" hidden><img id="qrBig" alt="投票 QR code"></div>
+      <div class="network">先連攤位 Wi-Fi，再掃碼</div>
       <div class="qrhint" id="qrHint">正在連線…</div>
       <div class="url" id="urlBig"></div>
     </div>
   </div>
   <div class="right">
     <div class="board">
-      <h2><span>目前票數排行</span><span class="rid" id="ridBig"></span></h2>
+      <h2><span>即時排行</span><span class="rid" id="ridBig"></span></h2>
       <ol class="rank" id="rankBig"></ol>
     </div>
   </div>
@@ -204,18 +212,20 @@
 <div id="stage" aria-hidden="true">
   <video id="vid" muted playsinline preload="auto"></video>
   <div id="novid"><div><span id="noVidTitle"></span><small>半音階口琴 · 現場演奏</small></div></div>
-  <div class="overlay">
-    <div class="ov-main">
+  <div class="ov-main">
       <div class="ov-label"><span class="eq"><i></i><i></i><i></i><i></i></span> <span id="phase">正在吹</span></div>
       <div class="ov-title" id="ovTitle">—</div>
     </div>
+  <div class="overlay">
     <div class="ov-board">
-      <h2>下一首投票進行中</h2>
+      <h2 id="ridSmall">即時排行 · 前五名</h2>
       <ol class="rank" id="rankSmall"></ol>
     </div>
     <div class="ov-qr">
       <div class="qrcard"><img id="qrSmall" alt="投票 QR code"></div>
       <span>掃碼點歌</span>
+      <div class="network">先連攤位 Wi-Fi，再掃碼</div>
+      <div class="url" id="urlSmall"></div>
     </div>
   </div>
 </div>
@@ -259,7 +269,7 @@
   noteEl.addEventListener('click',playVideo);
 
   // ---- 排行榜 ----
-  function renderRank(el, rows, limit){
+  function renderRank(el, rows, limit, playing){
     if(!rows || !rows.length){
       el.innerHTML = '<li class="none">曲庫準備中<br>曲目上架後就能點歌</li>';
       return;
@@ -270,6 +280,7 @@
       html += '<li data-id="'+r.id+'" class="'+(i===0 && r.votes>0 ?'lead':'')+'">'
         + '<span class="n">'+String(i+1).padStart(2,'0')+'</span>'
         + '<span class="ti">'+esc(r.title)+'</span>'
+        + (playing && playing.songId === r.id ? '<span class="playingMark">演奏中</span>' : '')
         + '<span class="vt">'+r.votes+'<small>票</small></span></li>';
     }
     el.innerHTML = html;
@@ -289,7 +300,10 @@
   function setQrStatus(failed){
     qrBig.parentElement.hidden = qrSmall.parentElement.hidden = failed;
     qrHint.textContent = failed ? '請輸入下方網址點歌' : qrHint.dataset.ready;
-    document.querySelector('.ov-qr span').textContent = failed ? document.getElementById('urlBig').textContent : '掃碼點歌';
+    document.querySelector('.ov-qr span').textContent = qrHint.textContent;
+    document.querySelectorAll('.network').forEach(function(el){
+      el.textContent = failed ? '先連攤位 Wi-Fi' : '先連攤位 Wi-Fi，再掃碼';
+    });
   }
   qrBig.onerror = qrSmall.onerror = function(){ setQrStatus(true); };
   function applyState(s){
@@ -298,15 +312,17 @@
     document.getElementById('ridBig').textContent = '第 ' + s.roundId + ' 輪';
     var url = s.publicUrl;
     var qr = '/api/qr.png?url=' + encodeURIComponent(url);
-    qrHint.dataset.ready = '掃碼點歌 · 每人 ' + s.maxVotes + ' 票';
+    qrHint.dataset.ready = '每輪 ' + s.maxVotes + ' 票 · 可重複點歌';
     if(qrBig.getAttribute('src') !== qr || qrBig.parentElement.hidden){
       setQrStatus(false);
       qrBig.src = qrSmall.src = qr;
     }
     document.getElementById('urlBig').textContent = url.replace(/^https?:\/\//,'');
 
+    document.getElementById('urlSmall').textContent = document.getElementById('urlBig').textContent;
+    document.getElementById('ridSmall').textContent = '第 ' + s.roundId + ' 輪 · 即時排行前五名';
     renderRank(document.getElementById('rankBig'), s.leaderboard, 8);
-    renderRank(document.getElementById('rankSmall'), s.leaderboard, 5);
+    renderRank(document.getElementById('rankSmall'), s.leaderboard, 5, s.nowPlaying);
     firstPaint = false;
     lastVotes = {};
     (s.leaderboard||[]).forEach(function(r){ lastVotes[r.id] = r.votes; });
