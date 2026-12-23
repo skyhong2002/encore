@@ -136,6 +136,7 @@
   .ov-board h2{font-size:clamp(14px,2.35vmin,36px); color:#c6d2eb; margin-bottom:1.3vh}
   .ov-board ol.rank{gap:.75vh}
   .ov-board ol.rank li{font-size:clamp(13px,min(1.62vw,2.9vh),42px); padding:.38em .45em; gap:.55em}
+  .played{color:#b9cfed; font-size:.72em; white-space:nowrap}
   .playingMark{color:#81e6ab; font-size:.68em; white-space:nowrap}
   .ov-qr{display:flex; flex-direction:column; align-items:center; gap:1vh; text-align:center; max-width:100%}
   .ov-qr .qrcard{font-size:min(2vw,3vh); margin-bottom:1vh}
@@ -297,7 +298,7 @@
       html += '<li data-id="'+r.id+'" class="'+(i===0 && r.votes>0 ?'lead':'')+'">'
         + '<span class="n">'+String(i+1).padStart(2,'0')+'</span>'
         + '<span class="ti">'+esc(r.title)+'</span>'
-        + (playing && playing.songId === r.id ? '<span class="playingMark">演奏中</span>' : '')
+        + (playing && playing.songId === r.id ? '<span class="playingMark">演奏中</span>' : r.played ? '<span class="played">已演奏</span>' : '')
         + '<span class="vt">'+r.votes+'<small>票</small></span></li>';
     }
     el.innerHTML = html;
@@ -316,7 +317,7 @@
   var qrHint = document.getElementById('qrHint');
   function setQrStatus(failed){
     qrBig.parentElement.hidden = qrSmall.parentElement.hidden = failed;
-    qrHint.textContent = failed ? '請輸入下方網址點歌' : qrHint.dataset.ready;
+    qrHint.textContent = failed && qrHint.dataset.empty !== 'true' ? '② 輸入下方網址點歌' : qrHint.dataset.ready;
     document.querySelector('.ov-qr span').textContent = qrHint.textContent.replace(' · ', '\n');
 
   }
@@ -324,6 +325,7 @@
   function applyState(s){
     connection.hidden = true;
     document.body.classList.remove('disconnected');
+    document.querySelector('.sub').hidden = !s.songs.length;
     document.getElementById('group').textContent = s.group || '竹韻口琴社';
     document.getElementById('scope').textContent = s.songs.length > 8 ? '即時排行前八名' : '即時排行';
     document.getElementById('ridBig').textContent = '第 ' + s.roundId + ' 輪 · 共 ' + s.songs.length + ' 首';
@@ -332,7 +334,8 @@
     document.querySelectorAll('.network').forEach(function(el){
       el.textContent = s.wifiName ? '① 連 Wi-Fi「' + s.wifiName + '」' : '① 連 Wi-Fi，名稱請洽攤位';
     });
-    qrHint.dataset.ready = '② 掃碼點歌 · 每輪 ' + s.maxVotes + ' 票';
+    qrHint.dataset.empty = String(!s.songs.length);
+    qrHint.dataset.ready = s.songs.length ? '② 掃碼點歌 · 每輪 ' + s.maxVotes + ' 票' : '曲目準備中，稍後掃碼';
     var reloadQR = qrBig.getAttribute('src') !== qr || qrBig.parentElement.hidden;
     setQrStatus(false);
     if(reloadQR){
@@ -437,12 +440,13 @@
       connection.hidden = !!qrHint.dataset.ready;
       document.getElementById('scope').textContent = '排行暫停更新';
       if(currentSong){
-        phase.textContent = '看板同步中斷';
+        phase.textContent = '連線中斷 · 正在重連';
         stage.classList.add('paused');
         var mark = document.querySelector('.playingMark');
         if(mark) mark.textContent = '同步中斷';
       }
       document.getElementById('ridBig').textContent = '斷線 · 重連中';
+      qrHint.textContent = document.querySelector('.ov-qr span').textContent = '連線恢復後再點歌';
       document.getElementById('ridSmall').textContent = '排行暫停更新 · 重連中';
     };
   }

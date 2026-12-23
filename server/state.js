@@ -10,6 +10,7 @@ class Store {
     this.votes = new Map();        // songId -> count
     this.clientVotes = new Map();  // clientId -> { songId: n }
     this.manualTitles = [];
+    this.played = new Set();
     this.roundId = 1;
     this.dirty = false;
     this.load();
@@ -24,6 +25,7 @@ class Store {
       this.clientVotes = new Map(Object.entries(raw.clientVotes || {}));
       this.manualTitles = Array.isArray(raw.manualTitles) ? raw.manualTitles : [];
       this.roundId = raw.roundId || 1;
+      this.played = new Set(Array.isArray(raw.played) ? raw.played : []);
       return true;
     } catch (e) {
       return false;
@@ -39,6 +41,7 @@ class Store {
       votes: Object.fromEntries(this.votes),
       clientVotes: Object.fromEntries(this.clientVotes),
       manualTitles: this.manualTitles,
+      played: [...this.played],
     };
     try {
       fs.mkdirSync(path.dirname(this.file), { recursive: true });
@@ -72,6 +75,7 @@ class Store {
   resetRound() {
     this.votes.clear();
     this.clientVotes.clear();
+    this.played.clear();
     this.roundId += 1;
     this.dirty = true;
     this.flush(true);
@@ -92,7 +96,7 @@ class Store {
   voteCount(songId) { return this.votes.get(songId) || 0; }
 
   leaderboard(songs, limit) {
-    const rows = songs.map((s) => ({ id: s.id, title: s.title, votes: this.voteCount(s.id) }));
+    const rows = songs.map((s) => ({ id: s.id, title: s.title, votes: this.voteCount(s.id), played: this.played.has(s.id) }));
     rows.sort((a, b) => b.votes - a.votes || a.title.localeCompare(b.title, 'zh-Hant'));
     return typeof limit === 'number' ? rows.slice(0, limit) : rows;
   }

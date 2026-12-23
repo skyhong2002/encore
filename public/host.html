@@ -56,8 +56,14 @@
   #sseDot{display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--red); margin-right:6px}
   #sseDot.on{background:var(--green)}
 
-  #wifi{font-size:13px; color:var(--dim); overflow-wrap:anywhere}
-  #rankToggle{display:none}
+  #screenState{font-size:14px; color:var(--dim); font-weight:500}
+  #wifiEdit{font-size:14px; padding:5px 10px}
+  #wifiForm{margin-top:10px}
+  #wifiForm label{font-weight:700; line-height:1.7}
+  #wifiForm p{font-size:14px; margin:8px 0; color:var(--dim)}
+  #wifiForm button[type=submit],#restoreGuide{background:var(--gold); color:var(--accent-ink); border:none; font-weight:700}
+  #wifiForm #wifiError{color:var(--red)}
+  #wifi{font-size:14px; color:var(--dim); overflow-wrap:anywhere}
   #views,#openScreenMobile{display:none}
   #openScreen{font-size:14px; padding-inline:10px}
   #routeBar{display:flex; align-items:center; gap:8px; font-size:14px; color:#ffdda0}
@@ -73,15 +79,15 @@
   @media(min-width:860px) and (min-height:520px){
     #side{display:flex; flex-direction:column}
     .sideSec{flex:none}
-    #side #rank,.rankLabel{display:none}
-    #side #rankToggle{display:inline-flex}
-    #side.expanded #rank{display:flex; margin:10px 0 2px}
+    #side #rank{display:none}
+    #cols:has(#search:not(:placeholder-shown)) #rank{display:flex; max-height:22vh; overflow:auto}
     .tally h2{margin:0}
     .tally h2,.tally button{font-size:14px}
     .tally button{padding-inline:8px}
     .entrance{display:grid; grid-template-columns:106px minmax(0,1fr); column-gap:14px; align-items:center}
     .entrance #qrMini{grid-column:1; grid-row:1/4; width:106px; height:106px}
     .entrance h2,.entrance .url,.entrance #wifi{grid-column:2; margin:0}
+    .entrance #wifiForm{grid-column:1/-1}
     .entrance .url{font-size:12px}
     .entrance #qrMini[hidden]~*{grid-column:1/-1}
 
@@ -111,7 +117,7 @@
   .ti{flex:1; min-width:0; font-size:17px; font-weight:650; line-height:1.35; overflow-wrap:anywhere}
   .ti small{display:block; font-size:12.5px; font-weight:600; color:var(--green)}
   .badges{display:flex; gap:4px; flex:0 1 auto; flex-wrap:wrap; justify-content:flex-end}
-  .bd{font-size:12px; font-weight:600; padding:1px 7px; border-radius:6px; border:1px solid var(--line2); color:var(--dim); white-space:nowrap}
+  .bd{font-size:13px; font-weight:600; padding:1px 7px; border-radius:6px; border:1px solid var(--line2); color:var(--dim); white-space:nowrap}
   .bd.warn{background:#3a2a08; color:var(--accent); border-color:#755929}
   .bd.err{background:#3a1720; color:var(--red); border-color:#7c3540}
   .go{background:var(--gold); color:var(--accent-ink); font-weight:800; font-size:15px; border:none; min-width:78px; min-height:42px}
@@ -145,7 +151,7 @@
   .alert{display:flex; align-items:center; gap:8px; flex-wrap:wrap; padding:6px 6px 6px 12px; border-radius:10px; background:#502329; color:#fff; font-size:14px}
   .alert span{flex:1 1 200px; overflow-wrap:anywhere}
   .alert button{background:transparent; border-color:#ffffff70}
-  #deckTop{display:flex; align-items:center; gap:22px}
+  #deckTop{position:sticky; bottom:0; z-index:1; display:flex; align-items:center; gap:22px}
   #transport{display:flex; gap:8px; flex:0 0 auto}
   #transport button{min-height:50px; min-width:50px; font-weight:700; font-variant-numeric:tabular-nums}
   #playBtn{width:86px; background:var(--gold); color:var(--accent-ink); border:none; font-size:15px; padding:0}
@@ -154,7 +160,7 @@
   #mixPage{display:none}
   #mixPage h2{margin:0; font-size:20px}
   #mixPage p{margin:6px 0 16px; color:var(--dim); font-size:14px; line-height:1.55}
-  #deckNote{display:flex; align-items:center; gap:12px; flex-wrap:wrap}
+  #deckNote{flex-shrink:0;display:flex; align-items:center; gap:12px; flex-wrap:wrap}
   #deckNote button{font-size:14px}
   #deckNote span{flex:1; min-width:150px}
   #restartSong{color:var(--dim)}
@@ -227,6 +233,7 @@
   .url{font:13px/1.5 ui-monospace,Menlo,monospace; color:var(--dim); overflow-wrap:anywhere; margin:8px 0 10px}
   .btnRow{display:flex; gap:8px; flex-wrap:wrap}
   #resetBtn{color:#ffc2c2}
+  summary{cursor:pointer; font-weight:700; min-height:36px}
   #keysHelp{display:grid; grid-template-columns:auto 1fr; gap:6px 12px; margin:0; font-size:13px; color:var(--dim); align-items:center}
   #keysHelp dt{white-space:nowrap} #keysHelp dd{margin:0}
   kbd{background:var(--panel2); border:1px solid var(--line2); border-radius:5px; padding:1px 6px; font:12px ui-monospace,Menlo,monospace; color:var(--ink)}
@@ -269,7 +276,6 @@
     #views{display:flex; gap:4px; padding:4px 12px; position:sticky; top:0; z-index:12; background:var(--bg); border-block:1px solid var(--line)}
     #views button{flex:1; white-space:nowrap; border-color:transparent; background:none; color:var(--dim); font-weight:600; font-size:15px; padding-inline:4px}
     #views button[aria-pressed=true]{background:#33291a; color:var(--accent); border-color:#755929}
-    #views button[data-view=setup]{flex:1.55}
     #views .dot{width:8px; height:8px; border-radius:50%; background:var(--accent)}
     #cols{flex:1 0 auto; display:block}
     #side{border:none; background:none; overflow:visible; max-width:680px; margin:auto}
@@ -295,7 +301,7 @@
     .sideSec{padding:16px 14px}
     .rrow{padding-block:9px}
     #deck{position:sticky; bottom:0; z-index:20; padding:9px 12px calc(9px + env(safe-area-inset-bottom)); gap:7px; box-shadow:0 -10px 26px #0008}
-    #deckTop{gap:14px}
+    #deckTop{gap:14px; background:#151a26; border-radius:10px}
     #bar{height:44px; margin-block:-4px}
     #mixer #practiceToggle{display:flex; justify-content:center}
     #mixer:not(.practice) :is(#offsetWrap,.btns){display:none}
@@ -377,7 +383,7 @@
   <button type="button" data-view="songs" aria-pressed="true">曲目</button>
   <button type="button" data-view="votes" aria-pressed="false">票數</button>
   <button type="button" id="moreBtn" data-view="mix" aria-controls="mixPage" aria-pressed="false">混音</button>
-  <button type="button" data-view="setup" aria-pressed="false">音訊設定<span class="dot" id="devDot" hidden><span class="sr">有需要確認的音訊設定</span></span></button>
+  <button type="button" data-view="setup" aria-pressed="false">設定<span class="dot" id="devDot" hidden><span class="sr">有需要確認的音訊設定</span></span></button>
 </nav>
 
 <div id="cols">
@@ -409,17 +415,23 @@
       <div class="btnRow"><button type="button" id="devRefresh">重抓裝置</button><button type="button" id="devTest">測試兩路</button><button type="button" id="restoreGuide" hidden>確認耳機並解除靜音</button></div>
     </section>
     <section class="sideSec tally">
-      <h2><span class="rankLabel">即時排行</span><button id="rankToggle" aria-controls="rank" aria-expanded="false">展開排行</button> <span id="voteTotal"></span><button type="button" id="resetBtn">開新一輪</button></h2>
+      <h2><span>即時排行</span> <span id="voteTotal"></span><button type="button" id="resetBtn">開新一輪</button></h2>
       <ol id="rank" role="list"></ol>
     </section>
     <section class="sideSec setup entrance">
-      <h2>觀眾入口</h2>
+      <h2>觀眾入口<span id="screenState" role="status">看板連線中</span></h2>
       <img id="qrMini" alt="觀眾點歌頁 QR code" hidden>
       <div class="url" id="pubUrl"></div>
-      <p id="wifi"></p>
+      <div id="wifi"><span id="wifiLabel"></span> <button id="wifiEdit" aria-expanded="false" aria-controls="wifiForm">設定 Wi-Fi</button></div>
+      <form id="wifiForm" hidden>
+        <label>看板公開的 Wi-Fi 名稱<input type="text" id="wifiName" autocomplete="off" maxlength="32" aria-describedby="wifiHelp"></label>
+        <p id="wifiHelp">只填網路名稱，請勿輸入密碼。留空可移除，重啟後會回到啟動設定。</p>
+        <p id="wifiError" role="alert" hidden></p>
+        <div class="btnRow"><button type="submit">更新看板</button><button type="button" id="wifiCancel">取消</button></div>
+      </form>
     </section>
-    <section class="sideSec setup">
-      <h2>鍵盤快捷鍵</h2>
+    <details class="sideSec setup">
+      <summary>鍵盤快捷鍵</summary>
       <dl id="keysHelp">
         <dt><kbd>空白</kbd></dt><dd>播放/暫停，倒數中則取消</dd>
         <dt><kbd>↑</kbd> <kbd>↓</kbd></dt><dd>選歌</dd>
@@ -432,7 +444,7 @@
         <dt><kbd>-</kbd> <kbd>=</kbd></dt><dd>變速</dd>
         <dt><kbd>0</kbd></dt><dd>回原速</dd>
       </dl>
-    </section>
+    </details>
   </aside>
 </div>
 
@@ -451,6 +463,7 @@
     <button id="routeMute" type="button">靜音導唱</button>
     <button id="routeSetup" type="button">音訊設定</button>
   </div>
+  <div id="deckNote" hidden><span id="noteText" role="status"></span><button id="retryGuide" type="button" hidden>重試導唱</button></div>
   <div id="deckTop">
     <div id="transport" role="group" aria-label="播放">
       <button type="button" id="backBtn" aria-label="倒退 5 秒" title="倒退 5 秒(←)">−5 秒</button>
@@ -474,7 +487,6 @@
       </div>
     </div>
   </div>
-  <div id="deckNote" hidden><span id="noteText" role="status"></span><button id="retryGuide" type="button" hidden>重試導唱</button></div>
   <div id="mixer" role="group" aria-label="混音與練習">
     <div class="vgroup"><label for="volA">伴奏</label><input type="range" id="volA" min="0" max="100" value="100"><span class="val" id="volAv">100</span></div>
     <div class="vgroup"><label for="volB">導唱</label><input type="range" id="volB" min="0" max="100" value="80"><span class="val" id="volBv">80</span>
@@ -763,10 +775,10 @@
       if(dev.perm) add('warn', dev.perm);
       else if(dev.noLabels) add('warn','還看不到裝置名稱。按「重抓裝置」並允許麥克風，允許一次就好。');
       else if(dev.none) add('warn','瀏覽器沒有回報任何輸出裝置，接好後按「重抓裝置」。');
-      if(!out.length && !sharedOutput()) add('ok','已選不同輸出，請用測試音確認兩路。');
+      if(!out.length && !sharedOutput() && !dev.guideLost) add('ok','已選不同輸出，請用測試音確認兩路。');
     }
     $('restoreGuide').hidden = !dev.guideLost || sharedOutput();
-    if(dev.guideLost) add('err',sharedOutput() ? '耳機已中斷，導唱已靜音。請接回耳機並選擇不同輸出。' : '導唱仍靜音。請確認耳機輸出，無誤後再解除靜音。');
+    if(dev.guideLost) add(sharedOutput() ? 'err' : 'warn',sharedOutput() ? '耳機已中斷，導唱已靜音。請接回耳機並選擇不同輸出。' : '耳機已接回，導唱仍靜音。請先測試兩路，確認後再解除靜音。');
     var quiet = muted() || !$('volB').valueAsNumber;
     if(sharedOutput() && quiet && !dev.guideLost) out.unshift(['ok','共用輸出，導唱已靜音。']);
     renderRoute();
@@ -839,15 +851,19 @@
   });
 
   // ---------- 大螢幕:正在播放/倒數(依序送出，過期的不送) ----------
-  var showQ = Promise.resolve(), nowDirty = false;
+  var showQ = Promise.resolve(), pendingNow = null;
   function sendShow(path, body, valid, failed){
     showQ = showQ.then(function(){ if(valid()) return api(path, body); }).catch(function(e){ if(failed) failed(e); });
   }
-  function sendNow(){
-    var id = cur ? cur.id : null;
+  function sendNow(finishedId){
+    var id = cur ? cur.id : null, roundId = state && state.roundId, my = take;
+    pendingNow = null;
     if(state) state.nowPlaying = cur ? { songId:cur.id, title:cur.title } : null;
-    sendShow('/api/nowplaying', { songId:id, phase:phase }, function(){ return id === (cur ? cur.id : null); }, function(e){
-      if(e.offline) nowDirty = true;      // 連線恢復時補送
+    sendShow('/api/nowplaying', { songId:id, phase:phase, finishedId:finishedId, roundId:roundId }, function(){
+      return finishedId || my === take;
+    }, function(e){
+      if(my !== take) return;
+      if(e.offline) pendingNow = { roundId:roundId, finishedId:finishedId };
       else toast('大螢幕沒有更新:'+e.message, true);
     });
   }
@@ -981,6 +997,17 @@
       };
       return;
     }
+    if(lastStop && !cur && lastStop.id !== song.id && song.playable && !confirmed){
+      var saved = lastStop;
+      ask({ title:'改播其他曲目？', body:'播放「'+song.title+'」後，將放棄上一首保留的 '+fmt(saved.time)+' 進度與練習設定。',
+        ok:'改播', run:function(){
+          var next = songs.find(function(item){return item.id === song.id;});
+          if(!next || !next.playable || lastStop !== saved) return Promise.reject(new Error('清單已變更，請重新選曲。'));
+          startSong(next, true);
+          return Promise.resolve('已選「'+next.title+'」');
+        }});
+      return;
+    }
     if(cur && song.playable && !confirmed){
       var replay = cur.id === song.id;
       ask({ title:replay ? '從頭重播？' : '換歌？',
@@ -1031,7 +1058,7 @@
     var title = cur.title;
     lastStop = manual ? { id:cur.id, time:audA.currentTime, duration:audA.duration, rate:rate, a:loopA, b:loopB, loop:loopOn } : null;
     if(!manual) played.add(cur.id);
-    stopAll();
+    stopAll(manual ? null : cur.id);
     $('afterLabel').textContent = manual ? '已保留「'+title+'」的進度' : title+' · 演奏完畢，保留本輪票數';
     $('afterSong').classList.toggle('stopped', manual);
     $('restartSong').hidden = !manual;
@@ -1074,7 +1101,7 @@
   $('dismissAfter').addEventListener('click', function(){
     $('afterSong').hidden = true; lastStop = null; renderSongs();
   });
-  function stopAll(){
+  function stopAll(finishedId){
     take++; cancelCountdown(); pendingPlay = null; dragging = false; buffering = false;
     if($('gesture').open) $('gesture').close();
     cur = null;
@@ -1082,7 +1109,7 @@
     audA.removeAttribute('src'); audB.removeAttribute('src'); audA.load(); audB.load();
     loopA = loopB = null; loopOn = false;
     renderLoop(); renderBar(0,0);
-    sendNow();
+    sendNow(finishedId);
     pushTransport();
     if(lastStop) $('afterSong').hidden = false;
     setPhase('idle');
@@ -1498,11 +1525,6 @@
   });
 
   // ---------- 側欄/狀態 ----------
-  $('rankToggle').addEventListener('click', function(){
-    var show = $('side').classList.toggle('expanded');
-    this.setAttribute('aria-expanded',show);
-    this.textContent = show ? '收合排行' : '展開排行';
-  });
   function renderRank(){
     var lb = songs.slice().sort(function(a,b){ return b.votes-a.votes || a.title.localeCompare(b.title,'zh-Hant'); });
     var html = lb.length ? lb.map(function(r,i){
@@ -1523,19 +1545,25 @@
       $('afterSong').hidden = true;
     }
     state = s; songs = s.songs || [];
+    songs.forEach(function(song){ if(song.played) played.add(song.id); });
     setText($('group'), s.group + ' · 攤位點歌');
     document.title = '演奏控制台 · ' + s.group;
     $('roundId').textContent = s.roundId;
     var ls = s.libraryStatus||{};
     setText($('extractSt'), ls.extracting ? ('正在抽導唱:'+ls.extracting+(ls.queued?'(還有 '+ls.queued+' 首)':'')) : '');
     setText($('pubUrl'), s.publicUrl);
-    setText($('openScreen'), (s.screenConnected ? '看板已連線' : '開大螢幕')+' ↗');
-    setText($('openScreenMobile'), (s.screenConnected ? '看板已連線' : '開大螢幕')+' ↗');
-    setText($('wifi'), s.wifiName ? 'Wi-Fi · '+s.wifiName : '請告知觀眾 Wi-Fi 名稱，或在啟動時設定 WIFI_NAME 公開顯示。');
+    setText($('screenState'), s.screenConnected ? '看板已連線' : '看板未連線');
+    setText($('wifiEdit'), s.wifiName ? '編輯' : '設定 Wi-Fi');
+    setText($('wifiLabel'), s.wifiName ? 'Wi-Fi · '+s.wifiName : '未提供網路名稱');
     var qr = '/api/qr.png?url='+encodeURIComponent(s.publicUrl);
     if($('qrMini')._qr !== qr || (back && qrFailed)){ qrFailed = false; $('qrMini')._qr = qr; $('qrMini').src = qr; }
     // 斷線期間沒送到的、或伺服器重啟後忘掉的演出狀態，補回大螢幕
-    if(nowDirty || (back && cur && (!s.nowPlaying || s.nowPlaying.songId !== cur.id))){ nowDirty = false; sendNow(); if(cur) pushTransport(true); }
+    // 舊輪的曲終或停止都不能覆蓋新一輪的播放狀態。
+    if(pendingNow && pendingNow.roundId !== s.roundId) pendingNow = null;
+    if(pendingNow || (back && cur && (!s.nowPlaying || s.nowPlaying.songId !== cur.id))){
+      sendNow(pendingNow && pendingNow.finishedId);
+      if(cur) pushTransport(true);
+    }
     renderSongs(); renderRank(); renderDeck();
   }
 
@@ -1549,7 +1577,7 @@
     });
     if(!cur) $('playBtn').disabled = !ok || !songs.some(function(s){return s.id===selId && s.playable && rows[s.id];});
     $('songs').querySelectorAll('.go,.del,[data-act]:not([data-act=clear])').forEach(function(b){ b.disabled = !ok; });
-    if(!ok){ setText($('openScreen'), '看板狀態未知 ↗'); setText($('openScreenMobile'), '看板狀態未知 ↗'); }
+    if(!ok) setText($('screenState'), '看板狀態未知');
     setText($('sseText'), ok ? '伺服器已連線' : dropped ? '伺服器斷線' : '連線中');
     if(ok){
       clearTimeout(dropTimer); dropTimer = null;
@@ -1604,6 +1632,26 @@
       ok:'清票，開新一輪', danger:true,
       run:function(){ return api('/api/round/reset').then(function(){ return '已開新的一輪'; }); } });
   });
+  function wifiEditor(open){
+    $('wifiEdit').setAttribute('aria-expanded',open);
+    $('wifiForm').hidden = !open;
+    $('wifiError').hidden = true;
+    if(open) $('wifiName').value = state && state.wifiName || '';
+    $(open ? 'wifiName' : 'wifiEdit').focus();
+  }
+  $('wifiEdit').addEventListener('click',function(){ wifiEditor($('wifiForm').hidden); });
+  $('wifiCancel').addEventListener('click',function(){ wifiEditor(false); });
+  $('wifiForm').addEventListener('submit',function(e){
+    e.preventDefault();
+    var btn = this.querySelector('[type=submit]');
+    if(btn.disabled) return;
+    btn.disabled = true;
+    api('/api/wifi-name',{name:$('wifiName').value}).then(function(){
+      wifiEditor(false); toast('已更新看板的 Wi-Fi 名稱');
+    }).catch(function(err){
+      $('wifiError').hidden = false; setText($('wifiError'),err.message);
+    }).finally(function(){ btn.disabled = false; });
+  });
   $('openScreenMobile').addEventListener('click', function(){ $('openScreen').click(); });
   $('openScreen').addEventListener('click', function(){
     window.open('/screen','encore-screen','noopener');
@@ -1633,6 +1681,7 @@
     var range = t.tagName==='INPUT' && t.type==='range';
     if((t.tagName==='INPUT' && !range) || t.tagName==='SELECT' || t.tagName==='TEXTAREA') return;
     if(range && /^(Arrow|Page|Home|End)/.test(k)) return;      // 滑桿自己用方向鍵
+    if(t.closest && t.closest('#wifiForm,summary')) return;
     if(k===' ' || k==='Enter'){
       var btn = t.closest && t.closest('button,a');
       if(byKey && btn && !btn.classList.contains('pick')) return;
@@ -1658,7 +1707,7 @@
 
   // 關頁時讓大螢幕回待機;從瀏覽器快取返回時補回來
   window.addEventListener('pagehide', function(){
-    if(cur && navigator.sendBeacon) navigator.sendBeacon('/api/nowplaying', new Blob([JSON.stringify({songId:null})],{type:'application/json'}));
+    if(cur && navigator.sendBeacon) navigator.sendBeacon('/api/nowplaying', new Blob([JSON.stringify({songId:null,roundId:state.roundId})],{type:'application/json'}));
   });
   window.addEventListener('pageshow', function(e){ if(e.persisted && cur) sendNow(); });
 })();

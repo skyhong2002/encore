@@ -55,20 +55,21 @@ const library = new Library({
 const store = new Store({ file: DATA_FILE });
 
 // 播放中狀態(記憶體;重啟後回待機)
+let wifiName = process.env.WIFI_NAME || '';
 let screenConnections = 0;
 let nowPlaying = null;   // { songId, title, startedAt }
 let transport = { songId: null, position: 0, playing: false, rate: 1, at: Date.now() };
 let countdown = null;    // { n, at }
 
 function songsWithVotes() {
-  return library.list().map((s) => ({ ...s, votes: store.voteCount(s.id) }));
+  return library.list().map((s) => ({ ...s, votes: store.voteCount(s.id), played: store.played.has(s.id) }));
 }
 
 function snapshot() {
   const songs = songsWithVotes();
   return {
     group: GROUP_NAME,
-    wifiName: process.env.WIFI_NAME || '',
+    wifiName,
     screenConnected: screenConnections > 0,
     roundId: store.roundId,
     maxVotes: MAX_VOTES_PER_CLIENT,
@@ -143,7 +144,10 @@ app.get('/api/events', (req, res) => {
 });
 
 app.post('/api/vote', (req, res) => {
-  const { songId, clientId } = req.body || {};
+  const { songId, clientId, roundId } = req.body || {};
+  if (roundId !== undefined && roundId !== store.roundId) {
+    return res.status(409).json({ ok:false, error:'已換輪，這票沒有送出。請重新點歌。' });
+  }
   if (!songId || !clientId) return res.status(400).json({ ok: false, error: 'songId 與 clientId 必填' });
   if (!library.get(songId)) return res.status(404).json({ ok: false, error: '查無此曲' });
   const result = store.vote(String(songId), String(clientId));
@@ -160,7 +164,7 @@ app.get('/api/votes', (req, res) => {
     group: GROUP_NAME,
     myVotes: clientId ? store.clientVotes.get(clientId) || {} : {},
     remaining: clientId ? store.remaining(clientId) : MAX_VOTES_PER_CLIENT,
-    songs: songs.map((s) => ({ id: s.id, title: s.title, votes: s.votes, playable: s.playable })),
+    songs: songs.map((s) => ({ id: s.id, title: s.title, votes: s.votes, playable: s.playable, played: s.played })),
     nowPlaying,
     countdown,
   });
@@ -186,6 +190,17 @@ app.post('/api/transport', (req, res) => {
 app.post('/api/nowplaying', (req, res) => {
   const { songId } = req.body || {};
   if (!songId) {
+    const { finishedId, roundId } = req.body || {};
+    if (roundId !== undefined && roundId !== store.roundId) {
+      return res.json({ ok: true, nowPlaying });
+    }
+    if (finishedId) {
+      if (finishedId !== nowPlaying?.songId || roundId === undefined) {
+        return res.json({ ok: true, nowPlaying });
+      }
+      store.played.add(finishedId);
+      store.dirty = true;
+    }
     nowPlaying = null;
   } else {
     const song = library.get(songId);
@@ -203,6 +218,21 @@ app.post('/api/countdown', (req, res) => {
   countdown = (n === null || n === undefined) ? null : { n: Number(n), at: Date.now() };
   broadcast('countdown', countdown);
   res.json({ ok: true });
+});
+
+// 只允許演出電腦設定要公開顯示的網路名稱，重啟後回到啟動設定。
+app.post('/api/wifi-name', (req, res) => {
+  const local = ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress);
+  if (!local || !['localhost', '127.0.0.1', '[::1]'].includes(req.hostname) || !req.is('application/json')) {
+    return res.status(403).json({ ok:false, error:'請在演出電腦以 localhost 開啟控制台。' });
+  }
+  const name = req.body?.name;
+  if (typeof name !== 'string' || /[\x00-\x1f\x7f]/.test(name) || Buffer.byteLength(name) > 32) {
+    return res.status(400).json({ ok:false, error:'請輸入有效的 Wi-Fi 名稱，最多 32 位元組。' });
+  }
+  wifiName = name;
+  broadcastState();
+  res.json({ ok:true });
 });
 
 app.post('/api/rescan', (req, res) => {
