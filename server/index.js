@@ -67,6 +67,7 @@ function snapshot() {
   const songs = songsWithVotes();
   return {
     group: GROUP_NAME,
+    wifiName: process.env.WIFI_NAME || '',
     roundId: store.roundId,
     maxVotes: MAX_VOTES_PER_CLIENT,
     songs,
@@ -164,10 +165,12 @@ app.post('/api/transport', (req, res) => {
     songId: b.songId || null,
     position: Number(b.position) || 0,
     playing: !!b.playing,
+    phase: b.playing ? 'playing' : ['loading','countdown'].includes(b.phase) ? b.phase : 'paused',
     rate: Number(b.rate) || 1,
     seek: !!b.seek,
     at: Date.now(),
   };
+  if (nowPlaying && transport.songId === nowPlaying.songId) nowPlaying.phase = transport.phase;
   broadcast('sync', transport);
   res.json({ ok: true });
 });
@@ -179,7 +182,8 @@ app.post('/api/nowplaying', (req, res) => {
   } else {
     const song = library.get(songId);
     if (!song) return res.status(404).json({ ok: false, error: '查無此曲' });
-    nowPlaying = { songId, title: song.title, startedAt: Date.now() };
+    const phase = ['loading', 'countdown', 'paused'].includes(req.body.phase) ? req.body.phase : 'playing';
+    nowPlaying = { songId, title: song.title, startedAt: Date.now(), phase };
   }
   countdown = null;
   broadcastState();

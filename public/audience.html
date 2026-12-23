@@ -50,7 +50,9 @@
   .quota[hidden]{display:none}
   #offline,#storageWarning{padding:8px 12px; background:#502329; color:white; border-radius:10px; margin:0 12px 12px; line-height:1.5}
   #offline button,.empty button{background:transparent; color:var(--accent); border:1px solid; border-radius:10px; padding:0 12px; min-height:44px; margin:4px}
-  h2{font-size:16px; display:flex; justify-content:space-between; align-items:center; margin:22px 3px 12px}
+  h2{flex-wrap:wrap; font-size:16px; display:flex; justify-content:space-between; align-items:center; margin:14px 3px 10px}
+  #sortMode{margin-left:auto; margin-right:12px; background:transparent; color:var(--dim); border:1px solid #465573; border-radius:10px; font-size:14px; padding:0 10px; min-height:44px}
+  #sortMode[aria-pressed=true]{color:var(--accent); border-color:var(--accent)}
   #total{font-size:14px; color:var(--dim); font-weight:500}
   #list{display:grid; gap:9px}
   .song{display:flex; align-items:center; text-align:left; gap:clamp(9px,2vw,18px);
@@ -99,9 +101,9 @@
   <h1>點一首歌</h1>
   <p id="hint">點歌名就投一票，可以重複投給同一首。</p>
 </header>
-<div id="now" hidden><b>正在吹</b><span id="nowTitle"></span></div>
+<div id="now" hidden><b id="phase">正在吹</b><span id="nowTitle"></span></div>
 <div class="tools">
-  <div id="offline" role="alert" hidden>連線中斷，請確認已連上攤位熱點。正在自動重連。<button id="retry">立即重試</button></div>
+  <div id="offline" role="alert" hidden>連線中斷，請確認已連上攤位 Wi-Fi。正在自動重連。<button id="retry">立即重試</button></div>
   <div id="storageWarning" role="alert" hidden>目前只能看排行。請允許此網站儲存資料後重新整理，才能記住你的票數。</div>
   <div class="quota">
     <span id="dots" aria-hidden="true"></span><span id="quotaText" role="status">正在取得票數…</span>
@@ -113,7 +115,7 @@
   </div>
 </div>
 <main>
-  <h2>即時排行<span id="total"></span></h2>
+  <h2><span id="listHeading">即時排行</span><button id="sortMode" aria-pressed="false">固定順序</button><span id="total"></span></h2>
   <div id="list"><div class="empty">正在載入曲目…</div></div>
 </main>
 <div id="toast" role="status"></div>
@@ -147,6 +149,7 @@
   }
 
   function render(){
+    $('sortMode').disabled = !data?.songs.length;
     $('offline').hidden = !offline;
     if(!data){
       if(offline) $('list').textContent = '等連線恢復後，曲目會自動出現。';
@@ -161,6 +164,8 @@
       left ? '點歌名就投一票，可以重複投給同一首。' : '謝謝點歌！新一輪開始時會自動補票。');
     $('dots').innerHTML = '<i></i>'.repeat(remaining) + '<i class="used"></i>'.repeat(maxVotes - remaining);
     $('now').hidden = !nowPlaying;
+    const phase = {loading:'準備中',countdown:'倒數中',paused:'已暫停'}[nowPlaying?.phase] || '演奏中';
+    setText($('phase'), phase);
     setText($('nowTitle'), nowPlaying ? nowPlaying.title : '');
     $('search').disabled = !songs.length;
     const query = $('search').value.trim().toLowerCase();
@@ -179,7 +184,7 @@
           + '<span class="v"><b></b>票</span><span class="add" aria-hidden="true">+</span>';
       }
       const mine = myVotes[s.id] || 0;
-      btn.className = 'song' + (mine ? ' voted' : '') + (i<3 ? ' top' : '') + (!i && s.votes ? ' lead' : '');
+      btn.className = 'song' + (mine ? ' voted' : '') + (!locked && i<3 ? ' top' : '') + (!locked && !i && s.votes ? ' lead' : '');
       const disabled = !left || offline || !!pending;
       btn.setAttribute('aria-disabled', disabled);
       setText(btn.querySelector('.rank'), String(i + 1).padStart(2,'0'));
@@ -189,7 +194,7 @@
       if(pending === s.id) notes.push('送出中…');
       if(mine) notes.push('你投了 ' + mine + ' 票');
       const playing = nowPlaying?.songId === s.id;
-      if(playing) notes.push(left ? '演奏中 · 可再點' : '演奏中');
+      if(playing) notes.push(phase + (left ? ' · 可再點' : ''));
       if(!s.playable) notes.push('準備中');
       detail.hidden = !notes.length;
       detail.className = playing ? 'live' : mine ? 'mine' : '';
@@ -197,7 +202,7 @@
       const votes = btn.querySelector('b');
       if(votes.textContent && Number(votes.textContent) < s.votes) btn.querySelector('.v').classList.add('bump');
       setText(votes,String(s.votes));
-      btn.setAttribute('aria-label', [s.title,'第 ' + (i+1) + ' 名',s.votes + ' 票', ...notes, disabled ? '' : '投一票'].join(' '));
+      btn.setAttribute('aria-label', [s.title,locked ? '序號 ' + (i+1) : '第 ' + (i+1) + ' 名',s.votes + ' 票', ...notes, disabled ? '' : '投一票'].join(' '));
       if(list.children[shown] !== btn) list.insertBefore(btn, list.children[shown] || null);
       shown++;
     });
@@ -226,7 +231,15 @@
   }
 
   // 手指按住、捲動或連投時維持原順序，票數和剩餘額度仍以伺服器為準。
-  let orderTimer, touching = false;
+  let orderTimer, touching = false, locked = false;
+  $('sortMode').addEventListener('click', () => {
+    locked = !locked;
+    $('sortMode').setAttribute('aria-pressed',locked);
+    setText($('sortMode'), locked ? '恢復排行' : '固定順序');
+    setText($('listHeading'), locked ? '固定順序' : '即時排行');
+    if(data && !locked) sortSongs();
+    render();
+  });
   function sortSongs(){
     data.songs.sort((a,b) => b.votes-a.votes || a.title.localeCompare(b.title,'zh-Hant'));
   }
@@ -234,7 +247,7 @@
     clearTimeout(orderTimer);
     orderTimer = setTimeout(() => {
       orderTimer = null;
-      if(data && !touching && !pending){ sortSongs(); render(); }
+      if(data && !locked && !touching && !pending){ sortSongs(); render(); }
     }, 1200);
   }
   $('list').addEventListener('pointerdown', () => { touching = true; });
@@ -254,7 +267,7 @@
       const next = await request('/api/votes?clientId=' + encodeURIComponent(clientId));
       if(pending || data !== previous) return;
       if(data && next.roundId !== data.roundId) toast('新一輪開始，可以點歌囉！');
-      const keepOrder = data && data.roundId === next.roundId && (touching || orderTimer);
+      const keepOrder = data && data.roundId === next.roundId && (locked || touching || orderTimer);
       if(keepOrder){
         const order = new Map(data.songs.map((song,i) => [song.id,i]));
         next.songs.sort((a,b) => (order.get(a.id) ?? Infinity) - (order.get(b.id) ?? Infinity));

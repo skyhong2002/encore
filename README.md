@@ -93,4 +93,5 @@ tracks/
 | `TRACKS_DIR` | `tracks` | 曲庫資料夾 |
 | `PUBLIC_URL` | (自動偵測 IP) | QR 與看板顯示的觀眾網址 |
 | `HOST_IP` | (自動) | 指定對外 IP |
+| `WIFI_NAME` | (未指定) | 看板公開顯示的 Wi-Fi 名稱。請只填可公開的名稱，勿填密碼。未指定時會引導觀眾向攤位詢問。 |
 | `GROUP_NAME` | `竹韻口琴社` | 看板上的社名 |
