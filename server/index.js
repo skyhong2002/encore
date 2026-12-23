@@ -59,11 +59,13 @@ let wifiName = process.env.WIFI_NAME || '';
 let screenConnections = 0;
 let nowPlaying = null;   // { songId, title, startedAt }
 let stoppedId = null;
+// 只有本次啟動、當輪的手動紀錄可復原。重播到曲終後不可再撤銷。
+const manualMarks = new Map();
 let transport = { songId: null, position: 0, playing: false, rate: 1, at: Date.now() };
 let countdown = null;    // { n, at }
 
 function songsWithVotes() {
-  return library.list().map((s) => ({ ...s, votes: store.voteCount(s.id), played: store.played.has(s.id) }));
+  return library.list().map((s) => ({ ...s, votes: store.voteCount(s.id), played: store.played.has(s.id), manualMark: manualMarks.has(s.id) }));
 }
 
 function snapshot() {
@@ -200,6 +202,7 @@ app.post('/api/nowplaying', (req, res) => {
       if (finishedId !== nowPlaying?.songId || roundId === undefined) {
         return res.json({ ok: true, nowPlaying });
       }
+      manualMarks.delete(finishedId);
       store.played.add(finishedId);
       store.dirty = true;
     }
@@ -223,7 +226,22 @@ app.post('/api/played', (req, res) => {
   if (roundId !== store.roundId || !songId || (songId !== stoppedId && songId !== nowPlaying?.songId) || !library.get(songId)) {
     return res.status(409).json({ ok: false, error: '輪次或播放曲目已變更，請重新確認。' });
   }
-  store.played.add(songId);
+  if (!store.played.has(songId)) {
+    manualMarks.set(songId, require('node:crypto').randomUUID());
+    store.played.add(songId);
+    store.dirty = true;
+    broadcastState();
+  }
+  res.json({ ok: true, markId: manualMarks.get(songId) });
+});
+
+app.post('/api/played/undo', (req, res) => {
+  const { songId, roundId, markId } = req.body || {};
+  if (roundId !== store.roundId || !markId || manualMarks.get(songId) !== markId) {
+    return res.status(409).json({ ok: false, error: '這筆手動紀錄已變更，無法復原。' });
+  }
+  manualMarks.delete(songId);
+  store.played.delete(songId);
   store.dirty = true;
   broadcastState();
   res.json({ ok: true });
@@ -259,6 +277,7 @@ app.post('/api/rescan', (req, res) => {
 
 app.post('/api/round/reset', (req, res) => {
   store.resetRound();
+  manualMarks.clear();
   stoppedId = null;
   broadcastState();
   res.json({ ok: true, roundId: store.roundId });

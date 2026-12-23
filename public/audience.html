@@ -100,7 +100,8 @@
   .empty{padding:32px 16px; border:1px dashed #52617b; border-radius:14px; text-align:center; line-height:1.8}
   .empty p{margin:4px auto 12px}
   #receipt{font-size:14px; margin:0 14px 10px; line-height:1.5; overflow-wrap:anywhere; color:#ffe09a}
-  #receipt:empty{display:none}
+  #receipt:empty,.tools:not(:has(> :not([hidden],#receipt),#receipt:not(:empty))){display:none}
+  body:has(#offline:not([hidden])) .song{opacity:.72; cursor:default}
   @media(max-width:600px){
     header{padding:14px 0 10px; display:grid; grid-template-columns:auto 1fr; column-gap:10px; align-items:center}
     .brand{font-size:14px; gap:6px}

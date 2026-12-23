@@ -98,7 +98,7 @@
 
   /* ---------- 演出畫面 ---------- */
   #stage{position:fixed; inset:0; z-index:3; opacity:0; pointer-events:none; transition:opacity .5s ease;
-    background:var(--bg); display:grid; grid-template-columns:minmax(0,1fr) clamp(27vw,43vh,32vw);
+    background:var(--bg); display:grid; grid-template-columns:minmax(0,1fr) clamp(29vw,46vh,34vw);
     grid-template-rows:minmax(0,1fr) auto; grid-template-areas:"media voting" "title voting"}
   #stage.on{opacity:1}
   #standby.off{opacity:0; pointer-events:none}
@@ -174,8 +174,11 @@
 
   /* 演出時將狀態放在曲名下方，右邊留給票數。 */
   @media(min-aspect-ratio:1001/1000){
-    .ov-board ol.rank li{display:grid; grid-template-columns:2ch minmax(0,1fr) auto;
-      column-gap:.45em; row-gap:.05em; line-height:1.18; font-size:clamp(12px,min(1.54vw,2.62vh),42px); padding-block:.22em}
+    .ov-board ol.rank li{display:grid; grid-template-columns:1.25ch minmax(0,1fr) auto;
+      column-gap:.32em; row-gap:.04em; line-height:1.16; font-size:clamp(12px,min(2.04vw,3.3vh),54px); padding:.2em .35em}
+    .ov-board ol.rank li .vt small{font-size:.76em; margin-left:.18em}
+    .ov-board ol.rank{gap:.56vh}
+    .ov-board ol.rank.dense li{font-size:clamp(12px,min(1.95vw,2.93vh),48px); padding-block:.15em}
     .ov-board .ti{grid-column:2; grid-row:1}
     .ov-board .n{grid-column:1; grid-row:1}
     .ov-board .vt{grid-column:3; grid-row:1}
@@ -337,6 +340,7 @@
         + '<span class="vt">'+r.votes+'<small>票</small></span></li>';
     }
     el.innerHTML = html;
+    el.classList.toggle('dense', el.querySelectorAll('.playingMark,.played,.unplayed').length >= 4);
     if(!firstPaint){
       for(var j=0;j<Math.min(rows.length,limit);j++){
         var rr = rows[j];
