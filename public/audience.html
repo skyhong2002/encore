@@ -29,15 +29,19 @@
   p{margin:0; color:var(--dim); font-size:15px; line-height:1.6}
   .sound{position:absolute; right:0; bottom:20%; width:35%; max-width:220px; height:66%; z-index:0; pointer-events:none}
   .brand,h1,p{position:relative; z-index:1}
-  #now{border-left:3px solid var(--accent); background:#292418; padding:12px 15px; border-radius:4px 12px 12px 4px;
+  #now{border-left:3px solid #6ee7a0; background:#13261f; padding:12px 15px; border-radius:4px 12px 12px 4px;
     overflow-wrap:anywhere; line-height:1.5; margin-bottom:14px}
   #now b{color:#81e6ab; margin-right:12px}
-  #now.paused b,.song .paused{color:var(--accent)}
+  #now.paused{border-color:#ffbb89; background:#2a2019}
+  #now.paused b,.song .paused{color:#ffbb89}
   .tools{position:sticky; top:0; z-index:3; background:rgba(11,15,26,.97); padding:12px 0;
     box-shadow:0 0 0 1px var(--line); border-radius:16px; margin-bottom:16px}
   .quota,.controls{display:flex; align-items:center; gap:10px; padding:0 14px; flex-wrap:wrap}
   .quota{font-size:15px; font-weight:600; font-variant-numeric:tabular-nums; margin-bottom:12px}
-  #quotaText{color:var(--accent)}
+  #quotaText{color:var(--ink)}
+  .quota.wait #quotaText,#receipt.wait{color:#ffbb89}
+  .quota.stale #quotaText{color:var(--dim)}
+  .quota.stale #dots{opacity:.4; filter:grayscale(1)}
   #dots{display:flex; gap:5px}
   #dots i{width:14px; height:10px; border-radius:3px; background:var(--accent)}
   #dots .used{background:#33405b}
@@ -46,9 +50,9 @@
   #guard input,#skipLabel input{accent-color:var(--accent); width:19px; height:19px; margin:0}
   #guard[hidden],#skipLabel[hidden],.controls[hidden],.quota[hidden]{display:none}
   #options,.settings button{background:#161e30; border:1px solid #455471; border-radius:10px; min-height:46px; padding:0 14px; font-size:15px}
-  #options small{display:block; font-size:12px; color:#ffdb88}
+  #options small{display:block; font-size:12px; color:#bcd3f7}
   #options small[hidden]{display:none}
-  #options[aria-expanded=true],#options.changed{color:var(--accent); border-color:#80622a}
+  #options[aria-expanded=true],#options.changed{color:#d4e5ff; border-color:#6587b8}
   .settings:not([hidden]){display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin:10px 12px 0}
   #skipLabel{margin-top:8px}
   #toast{flex:1; min-width:0; overflow-wrap:anywhere; line-height:1.45; color:#91eaba}
@@ -73,7 +77,7 @@
   #offline button,.empty button{background:transparent; color:var(--accent); border:1px solid; border-radius:10px; padding:0 12px; min-height:44px; margin:4px}
   h2{flex-wrap:wrap; font-size:16px; display:flex; justify-content:space-between; align-items:center; margin:14px 3px 10px}
   #sortMode{margin-left:auto; margin-right:12px; background:transparent; color:var(--dim); border:1px solid #465573; border-radius:10px; font-size:14px; padding:0 10px; min-height:44px}
-  #sortMode.locked{color:var(--accent); border-color:var(--accent)}
+  #sortMode.locked{color:#d4e5ff; border-color:#6587b8}
   #total{font-size:14px; color:var(--dim); font-weight:500}
   #list{display:grid; gap:9px}
   #browse{display:flex; align-items:center; gap:8px; margin:-6px 0 8px}
@@ -84,14 +88,11 @@
   #total{margin-left:auto; font-variant-numeric:tabular-nums}
   @media(max-width:420px){#browse{gap:4px}#browse button{padding:0 5px; font-size:14px}#total{font-size:13px}}
   #voteImpact{background:#252b3b; padding:10px 12px; border-radius:10px; margin-top:10px; color:#f5d998}
-  .song.resolved[aria-disabled=false] .add{background:#232b40; color:#ffe1a5; border-color:#927348}
-  .song.played[aria-disabled=false] .add{background:#213651; color:#daebff; border-color:#779acf}
-  #browse.has-played [data-list=next]:not([aria-pressed=true]){color:var(--accent)}
+  .song.resolved[aria-disabled=false] .add{background:#213651; color:#daebff; border-color:#779acf}
   #voteCounts{display:flex; gap:12px; justify-content:space-between; flex-wrap:wrap; background:#101728;
     border-radius:10px; padding:12px; margin:14px 0; color:var(--dim); font-size:15px}
   #voteCounts b{color:var(--ink); font-variant-numeric:tabular-nums}
-  #voteCounts #yours{color:var(--accent)}
-  .song.sending{border-color:var(--accent); background:#30291f}
+  .song.sending{border-color:#6587b8; background:#1b2841}
   .song.sending .add{font-size:18px; opacity:1}
   #retry:disabled{opacity:.8; cursor:wait}
   .song{display:flex; align-items:center; text-align:left; gap:clamp(9px,2vw,18px);
@@ -100,16 +101,17 @@
     scroll-margin-block:190px 80px; transition:background .15s,border-color .15s}
   .song.lead{background:linear-gradient(115deg,#372d1d,#1e2030 75%); border-color:#80622a}
   .song.played .t,.song.played .rank,.song.played .v b{color:#b7c7df}
-  .song.voted{border-color:var(--accent)}
+  .song.voted:not(.lead){border-color:#6587b8}
   @media(hover:hover){.song[aria-disabled=false]:hover{border-color:var(--accent); background:#262c3c}}
   .song[aria-disabled=true]{cursor:default}
   .song[aria-disabled=false]:active{background:#3e321d}
   .rank{font-size:15px; width:2ch; text-align:center; color:var(--dim)}
-  .top .rank,.lead .v b{color:var(--accent)}
+  .top .rank{color:var(--ink)}
+  .lead :is(.rank,.v b){color:var(--accent)}
   .t{flex:1; min-width:0; line-height:1.4; overflow-wrap:anywhere}
   .t small[hidden]{display:none}
   .t small{display:block; font-size:13px; font-weight:500; color:var(--dim); margin-top:3px}
-  .t .mine{color:var(--accent)}
+  .t .mine{color:#bcd3f7}
   .v{font-size:13px; font-weight:500; color:var(--dim); white-space:nowrap}
   .v b{font-size:19px; font-weight:700; margin-right:4px; color:var(--ink)}
   .add{display:grid; place-items:center; min-width:48px; height:36px; border-radius:10px; background:#332c20;
@@ -123,7 +125,7 @@
   .closed .add{display:none}
   .empty{padding:32px 16px; border:1px dashed #52617b; border-radius:14px; text-align:center; line-height:1.8}
   .empty p{margin:4px auto 12px}
-  #receipt{font-size:14px; margin:0 14px 10px; line-height:1.5; overflow-wrap:anywhere; color:#ffe09a}
+  #receipt{font-size:14px; margin:0 14px 10px; line-height:1.5; overflow-wrap:anywhere; color:var(--ink)}
   #receipt:empty,.tools:not(:has(> :not([hidden],#receipt),#receipt:not(:empty))){display:none}
   body:has(#offline:not([hidden])) .song{border-color:#38465f; background:#151d2d}
   @media(max-width:600px){
@@ -268,11 +270,14 @@
     }
     const {roundId, remaining, maxVotes, nowPlaying, songs, myVotes} = data;
     const left = remaining > 0 && !!clientId;
-    $('browse').classList.toggle('has-played', !offline && left && songs.some(s => s.played));
     setText($('group'), data.group);
     setText($('round'), '第 ' + roundId + ' 輪');
     const rule = nowPlaying && !offline && !pending ? ' · 可重投同曲' : '';
-    setText($('quotaText'), checkVote ? '餘票待確認' : left ? '還有 ' + remaining + ' / ' + maxVotes + ' 票' + rule : '本輪已投完，等下一輪');
+    const quota = document.querySelector('.quota');
+    quota.classList.toggle('wait', !!checkVote);
+    quota.classList.toggle('stale', offline && !checkVote);
+    $('receipt').classList.toggle('wait', !!checkVote);
+    setText($('quotaText'), checkVote ? '餘票待確認' : offline ? '斷線前剩 '+remaining+' / '+maxVotes+' 票' : left ? '還有 ' + remaining + ' / ' + maxVotes + ' 票' + rule : '本輪已投完，等下一輪');
     let hint = $('checkFirst').checked ? '點歌名後確認投票，可以重複投給同一首。' : '點歌名就投一票，可以重複投給同一首。';
     if(offline) hint = '連線恢復後會自動更新票數。';
     else if(!songs.length) hint = '有歌可點時，清單會自動更新。';
@@ -331,7 +336,7 @@
       const detail = btn.querySelector('small');
       const notes = [];
       if(pending === s.id) notes.push('送出中…');
-      if(mine) notes.push('你投了 ' + mine + ' 票');
+      if(mine) notes.push('✓ 你投了 ' + mine + ' 票');
       if(playing) notes.push(phase + (!disabled ? ' · 加票不會自動重播' : ''));
       if(s === leader && s.votes && rank > 1) notes.push('待演奏最高票');
       if(!playing && s.played) notes.push(!disabled ? '本輪已演奏 · 加票不列入推薦' : '本輪已演奏');
