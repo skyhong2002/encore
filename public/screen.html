@@ -141,6 +141,11 @@
     #stage.no-video .ov-main{padding-top:2vh}
     .ov-qr .network{order:0}
   }
+  #pauseSign{grid-area:media; display:none; align-items:center; justify-content:center; gap:.45em; z-index:1;
+    background:#070c19a8; color:#fff4db; font-size:clamp(22px,5.6vmin,96px); font-weight:800; letter-spacing:.05em}
+  #pauseSign::before{content:""; width:.2em; height:.8em; border-inline:.18em solid var(--accent)}
+  #stage.hold:not(.no-video):not(:has(#count.on)) #pauseSign{display:flex}
+  #stage.hold.no-video .ov-label{font-size:clamp(20px,4.6vmin,72px)}
   #stage.paused .eq i{animation:none; height:.3em}
   .ov-main{grid-area:title; min-width:0; padding:2.5vh 3vw; background:linear-gradient(100deg,#251e17,#11192c)}
   .ov-label{display:flex; align-items:center; gap:.55em; font-size:clamp(14px,1.5vw,26px);
@@ -289,6 +294,7 @@
 </div>
 
 <div id="stage" aria-hidden="true">
+  <div id="pauseSign" aria-hidden="true">演奏暫停</div>
   <video id="vid" muted playsinline preload="auto"></video>
   <div id="novid"><div><span id="noVidTitle"></span><small>半音階口琴 · 現場演奏</small></div></div>
   <div id="count" role="status" aria-atomic="true"><div id="countTitle"></div><b id="countN">3</b></div>
@@ -435,7 +441,7 @@
     standby.classList.toggle('off', !!np);
     stage.setAttribute('aria-hidden', !np);
     standby.setAttribute('aria-hidden', !!np);
-    stage.classList.remove('no-video','paused');
+    stage.classList.remove('no-video','paused','hold');
     vid.pause();
     vid.removeAttribute('src');
     if(!np){ setCountdown(null); vid.load(); return; }
@@ -475,6 +481,7 @@
     var mark = document.querySelector('.playingMark');
     if(mark) mark.textContent = label;
     stage.classList.toggle('paused', label !== '演奏中');
+    stage.classList.toggle('hold', value === 'paused');
   }
   function applySync(t){
     if(!currentSong || t.songId !== currentSong.songId || t.at < currentSong.startedAt) return;
