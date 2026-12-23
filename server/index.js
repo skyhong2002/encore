@@ -55,6 +55,7 @@ const library = new Library({
 const store = new Store({ file: DATA_FILE });
 
 // 播放中狀態(記憶體;重啟後回待機)
+let screenConnections = 0;
 let nowPlaying = null;   // { songId, title, startedAt }
 let transport = { songId: null, position: 0, playing: false, rate: 1, at: Date.now() };
 let countdown = null;    // { n, at }
@@ -68,6 +69,7 @@ function snapshot() {
   return {
     group: GROUP_NAME,
     wifiName: process.env.WIFI_NAME || '',
+    screenConnected: screenConnections > 0,
     roundId: store.roundId,
     maxVotes: MAX_VOTES_PER_CLIENT,
     songs,
@@ -127,11 +129,17 @@ app.get('/api/events', (req, res) => {
     'X-Accel-Buffering': 'no',
   });
   res.write('retry: 1000\n\n');
+  const isScreen = req.query.view === 'screen';
+  if (isScreen && ++screenConnections === 1) broadcastState();
   bus.add(res);
   sseSend(res, 'state', snapshot());
   sseSend(res, 'sync', transport);
   const ka = setInterval(() => { try { res.write(': ping\n\n'); } catch (e) {} }, 15000);
-  req.on('close', () => { clearInterval(ka); bus.delete(res); });
+  req.on('close', () => {
+    clearInterval(ka);
+    bus.delete(res);
+    if (isScreen && --screenConnections === 0) broadcastState();
+  });
 });
 
 app.post('/api/vote', (req, res) => {

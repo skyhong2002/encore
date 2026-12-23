@@ -118,7 +118,7 @@
   </div>
 </div>
 <main>
-  <h2><span id="listHeading">即時排行</span><button id="sortMode" title="票數持續更新，歌曲位置不變">暫停重排</button><span id="total"></span></h2>
+  <h2><span id="listHeading">即時排行</span><button id="sortMode" title="票數持續更新，歌曲位置不變">固定順序</button><span id="total"></span></h2>
   <div id="list"><div class="empty">正在載入曲目…</div></div>
 </main>
 <div id="toast" role="status"></div>
@@ -153,7 +153,7 @@
   }
 
   function render(){
-    $('sortMode').disabled = !data?.songs.length;
+    $('sortMode').hidden = !data?.songs.length;
     $('offline').hidden = !offline;
     if(!data){
       if(offline) $('list').textContent = '等連線恢復後，曲目會自動出現。';
@@ -211,6 +211,8 @@
       if(list.children[shown] !== btn) list.insertBefore(btn, list.children[shown] || null);
       shown++;
     });
+    if(offline) setText($('listHeading'), '排行暫停更新');
+    else setText($('listHeading'), locked ? '順序已固定' : '即時排行');
     setText($('total'), query ? shown + ' / ' + songs.length + ' 首' : songs.length + ' 首');
     if(!shown){
       const kind = songs.length ? 'miss' : 'empty';
@@ -240,8 +242,7 @@
   $('sortMode').addEventListener('click', () => {
     locked = !locked;
     $('sortMode').classList.toggle('locked',locked);
-    setText($('sortMode'), locked ? '恢復重排' : '暫停重排');
-    setText($('listHeading'), locked ? '順序已固定' : '即時排行');
+    setText($('sortMode'), locked ? '依票數排序' : '固定順序');
     if(data && !locked) sortSongs();
     render();
   });
@@ -276,7 +277,10 @@
       }
       if(checkVote){
         const count = next.myVotes[checkVote.id] || 0;
-        setText($('receipt'), '已重新核對《'+checkVote.title+'》本輪共投 '+count+' 票，剩 '+next.remaining+' 票。');
+        const present = next.songs.some(s => s.id === checkVote.id);
+        const result = !present ? '已移出曲庫' : count > checkVote.before ? '票數已增加，不需重投'
+          : next.remaining ? '票數未增加，可以再投' : '票數未增加，本輪已投完';
+        setText($('receipt'), '《'+checkVote.title+'》'+result+'。本輪共投 '+count+' 票，剩 '+next.remaining+' 票。');
         checkVote = null;
       }
       const keepOrder = data && data.roundId === next.roundId && (locked || touching || orderTimer);
@@ -326,7 +330,7 @@
       } else toast(res.error || '投票失敗，請再試一次');
     } catch(err){
       offline = true;
-      checkVote = {id:songId,title};
+      checkVote = {id:songId,title,before:data.myVotes[songId] || 0};
       data = {...data};
       setText($('receipt'), '正在核對《'+title+'》的票數，請勿重投。');
     } finally {
