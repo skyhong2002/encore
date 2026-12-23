@@ -98,7 +98,7 @@
 
   /* ---------- 演出畫面 ---------- */
   #stage{position:fixed; inset:0; z-index:3; opacity:0; pointer-events:none; transition:opacity .5s ease;
-    background:var(--bg); display:grid; grid-template-columns:minmax(0,1fr) clamp(29vw,47vh,33vw);
+    background:var(--bg); display:grid; grid-template-columns:minmax(0,1fr) clamp(27vw,43vh,32vw);
     grid-template-rows:minmax(0,1fr) auto; grid-template-areas:"media voting" "title voting"}
   #stage.on{opacity:1}
   #standby.off{opacity:0; pointer-events:none}
@@ -141,7 +141,7 @@
   .ov-qr img{width:min(21vw,29vh)}
   .ov-qr span{font-size:clamp(13px,2.35vmin,34px); font-weight:750; color:var(--accent)}
   .ov-qr .url{font-size:clamp(12px,1.8vmin,32px)}
-  .network{color:#c2cee6; font-size:clamp(13px,2.15vmin,32px); font-weight:600}
+  .network{color:#ffdf94; font-size:clamp(14px,2.5vmin,36px); font-weight:700; text-wrap:balance}
   @media(max-aspect-ratio:1/1){
     #stage{grid-template-columns:100%; grid-template-areas:"title" "media" "voting"; grid-template-rows:auto minmax(0,1fr) auto}
     .ov-main{padding:2.5vh 5vw}
@@ -153,7 +153,7 @@
     .ov-qr{display:grid; grid-template-columns:auto minmax(0,1fr); width:100%; column-gap:4vw; text-align:left}
     .ov-qr .qrcard{grid-row:1/4; grid-column:1; margin:0; font-size:1.55vh}
     .ov-qr img{width:min(34vw,16vh)}
-    .ov-qr span{font-size:clamp(14px,2.1vh,32px)}
+    .ov-qr span{font-size:clamp(14px,2.1vh,32px); text-wrap:balance}
     .ov-qr .network{grid-row:1; grid-column:2; text-wrap:balance}
     .network,.ov-qr .url{font-size:clamp(13px,1.9vh,28px)}
     #novid div{font-size:8vw}
@@ -213,7 +213,7 @@
   </div>
   <div class="right">
     <div class="board">
-      <h2><span>即時排行</span><span class="rid" id="ridBig"></span></h2>
+      <h2><span id="scope">即時排行</span><span class="rid" id="ridBig"></span></h2>
       <ol class="rank" id="rankBig"></ol>
     </div>
   </div>
@@ -317,13 +317,14 @@
   function applyState(s){
     connection.hidden = true;
     document.getElementById('group').textContent = s.group || '竹韻口琴社';
+    document.getElementById('scope').textContent = s.songs.length > 8 ? '即時排行前八名' : '即時排行';
     document.getElementById('ridBig').textContent = '第 ' + s.roundId + ' 輪 · 共 ' + s.songs.length + ' 首';
     var url = s.publicUrl;
     var qr = '/api/qr.png?url=' + encodeURIComponent(url);
     document.querySelectorAll('.network').forEach(function(el){
-      el.textContent = s.wifiName ? '先連 Wi-Fi「' + s.wifiName + '」' : '先連 Wi-Fi，名稱請洽攤位';
+      el.textContent = s.wifiName ? '① 連 Wi-Fi「' + s.wifiName + '」' : '① 連 Wi-Fi，名稱請洽攤位';
     });
-    qrHint.dataset.ready = '掃碼點歌 · 每輪 ' + s.maxVotes + ' 票';
+    qrHint.dataset.ready = '② 掃碼點歌 · 每輪 ' + s.maxVotes + ' 票';
     if(qrBig.getAttribute('src') !== qr || qrBig.parentElement.hidden){
       setQrStatus(false);
       qrBig.src = qrSmall.src = qr;
@@ -331,7 +332,7 @@
     document.getElementById('urlBig').textContent = url.replace(/^https?:\/\//,'');
 
     document.getElementById('urlSmall').textContent = document.getElementById('urlBig').textContent;
-    document.getElementById('ridSmall').textContent = '第 ' + s.roundId + ' 輪 · 即時排行前五名';
+    document.getElementById('ridSmall').textContent = '第 ' + s.roundId + (s.songs.length > 5 ? ' 輪 · 即時排行前五名' : ' 輪 · 即時排行');
     renderRank(document.getElementById('rankBig'), s.leaderboard, 8);
     renderRank(document.getElementById('rankSmall'), s.leaderboard, 5, s.nowPlaying);
     firstPaint = false;

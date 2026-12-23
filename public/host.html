@@ -56,6 +56,8 @@
   #sseDot{display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--red); margin-right:6px}
   #sseDot.on{background:var(--green)}
 
+  #wifi{font-size:13px; color:var(--dim); overflow-wrap:anywhere}
+  #rankToggle{display:none}
   #views,#openScreenMobile{display:none}
   #openScreen{font-size:14px; padding-inline:10px}
   #routeBar{display:flex; align-items:center; gap:8px; font-size:14px; color:#ffdda0}
@@ -71,6 +73,18 @@
   @media(min-width:860px) and (min-height:520px){
     #side{display:flex; flex-direction:column}
     .sideSec{flex:none}
+    #side #rank,.rankLabel{display:none}
+    #side #rankToggle{display:inline-flex}
+    #side.expanded #rank{display:flex; margin:10px 0 2px}
+    .tally h2{margin:0}
+    .tally h2,.tally button{font-size:14px}
+    .tally button{padding-inline:8px}
+    .entrance{display:grid; grid-template-columns:106px minmax(0,1fr); column-gap:14px; align-items:center}
+    .entrance #qrMini{grid-column:1; grid-row:1/4; width:106px; height:106px}
+    .entrance h2,.entrance .url,.entrance #wifi{grid-column:2; margin:0}
+    .entrance .url{font-size:12px}
+    .entrance #qrMini[hidden]~*{grid-column:1/-1}
+
   }
   #cols{flex:1; display:flex; min-height:0}
   #main{flex:1; display:flex; flex-direction:column; min-width:0}
@@ -278,6 +292,8 @@
     #deckTop{flex-direction:column-reverse; align-items:stretch; gap:6px}
     #deckSong{font-size:17px}
     #deckTitle{gap:9px}
+    #afterSong span{flex-basis:100%; white-space:normal; overflow-wrap:anywhere}
+    #afterSong button{flex:1; padding-inline:6px}
     #transport{gap:7px}
     #transport button{flex:1 1 0; min-width:0; padding:0; min-height:48px; font-size:14px}
     #transport #playBtn{flex-grow:1.6}
@@ -330,8 +346,8 @@
     <div id="toolbar">
       <div id="searchBox">
         <svg class="i" aria-hidden="true"><use href="#i-find"/></svg>
-        <input type="text" id="search" inputmode="search" enterkeyhint="go" autocomplete="off" spellcheck="false" placeholder="搜尋曲目" aria-describedby="searchHint" aria-label="搜尋曲目，按 Enter 開吹第一個結果" title="按 Enter 開吹第一個結果">
-        <span id="searchHint">Enter 播放第一筆，演奏中會先確認</span>
+        <input type="text" id="search" inputmode="search" enterkeyhint="go" autocomplete="off" spellcheck="false" placeholder="搜尋曲目" aria-describedby="searchHint" aria-label="搜尋曲目，按 Enter 開吹選取曲目" title="按 Enter 開吹選取曲目">
+        <span id="searchHint">Enter 播放選取曲目，演奏中會先確認</span>
         <button type="button" id="clearSearch" aria-label="清除搜尋" hidden><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
       </div>
       <span id="songCount" role="status"></span>
@@ -350,13 +366,14 @@
       <div class="btnRow"><button type="button" id="devRefresh">重抓裝置</button><button type="button" id="devTest">測試兩路</button></div>
     </section>
     <section class="sideSec tally">
-      <h2>即時排行 <span id="voteTotal"></span><button type="button" id="resetBtn">開新一輪</button></h2>
+      <h2><span class="rankLabel">即時排行</span><button id="rankToggle" aria-controls="rank" aria-expanded="false">展開排行</button> <span id="voteTotal"></span><button type="button" id="resetBtn">開新一輪</button></h2>
       <ol id="rank" role="list"></ol>
     </section>
-    <section class="sideSec setup">
+    <section class="sideSec setup entrance">
       <h2>觀眾入口</h2>
       <img id="qrMini" alt="觀眾點歌頁 QR code" hidden>
       <div class="url" id="pubUrl"></div>
+      <p id="wifi"></p>
       <button type="button" id="openScreenMobile">開大螢幕看板 ↗</button>
     </section>
     <section class="sideSec setup">
@@ -382,6 +399,7 @@
   <div id="deckErr" class="alert" role="alert" hidden><span id="deckErrMsg"></span><button type="button" id="errRetry">再試一次</button><button type="button" id="errClose">關閉</button></div>
   <div id="afterSong" hidden>
     <span id="afterLabel" role="status"></span>
+    <button id="chooseNext" type="button" hidden>選下一首</button>
     <button id="afterAction" type="button"></button>
     <button id="dismissAfter" type="button">關閉</button>
   </div>
@@ -603,11 +621,11 @@
       var guideId = audB.sinkId || load('host.devB');
       if(guideId && !outs.some(function(d){ return d.deviceId === guideId; })){
         routeAccepted = false;
-        if(!muted()) toggleMute();
         dev.guideLost = true;
+        if(!muted()) toggleMute(true);
       }
       var lost = [fillRoute('A', outs), fillRoute('B', outs)].filter(Boolean);
-      if(lost.length) toast(lost.join('、')+' 沒有接上，先改用系統預設輸出', true);
+      if(lost.length && !dev.guideLost) toast(lost.join('、')+' 沒有接上，先改用系統預設輸出', true);
       return applySinks();
     }).then(function(){ return !dev.perm && !dev.none; }).catch(function(e){
       dev.perm = '讀不到裝置清單('+(e.name||'錯誤')+'),請再按一次「重抓裝置」。';
@@ -662,9 +680,9 @@
     var same = sharedOutput(), quiet = muted() || !$('volB').valueAsNumber;
     var noGuide = cur && !guideOk();
     var risk = same && !quiet && !noGuide;
-    $('routeBar').hidden = !same || !!noGuide;
-    $('routeBar').classList.toggle('safe', !risk);
-    setText($('routeText'), risk ? '兩路同一輸出，導唱可能外放' : '兩路同一輸出，導唱已靜音');
+    $('routeBar').hidden = (!same && !dev.guideLost) || !!noGuide;
+    $('routeBar').classList.toggle('safe', !risk && !dev.guideLost);
+    setText($('routeText'), dev.guideLost ? '耳機中斷，導唱已靜音' : risk ? '兩路同一輸出，導唱可能外放' : '兩路同一輸出，導唱已靜音');
     $('routeMute').hidden = !risk;
   }
   $('routeMute').addEventListener('click', function(){
@@ -685,16 +703,17 @@
       if(dev.errA) add('err', dev.errA);
       if(dev.errB) add('err', dev.errB);
       if(dev.missA) add('err','伴奏的「'+dev.missA+'」沒接上，先走系統預設。接回後會自動切回。');
-      if(dev.missB) add('err','導唱的「'+dev.missB+'」沒接上，先走系統預設。接回後會自動切回。');
+      if(dev.missB && !dev.guideLost) add('err','導唱的「'+dev.missB+'」沒接上，先走系統預設。接回後會自動切回。');
       if(dev.perm) add('warn', dev.perm);
       else if(dev.noLabels) add('warn','還看不到裝置名稱。按「重抓裝置」並允許麥克風，允許一次就好。');
       else if(dev.none) add('warn','瀏覽器沒有回報任何輸出裝置，接好後按「重抓裝置」。');
       if(!out.length && !sharedOutput()) add('ok','已選不同輸出，請用測試音確認兩路。');
     }
-    if(dev.guideLost) add('err','導唱裝置已中斷，已靜音。請確認耳機輸出後手動恢復。');
-    if(sharedOutput()) out.unshift(['warn','伴奏和導唱共用輸出，請先分流或靜音導唱。']);
+    if(dev.guideLost) add('err','耳機已中斷，導唱已靜音。接回耳機並確認輸出後，請手動解除靜音。');
+    var quiet = muted() || !$('volB').valueAsNumber;
+    if(sharedOutput() && quiet && !dev.guideLost) out.unshift(['ok','共用輸出，導唱已靜音。']);
     renderRoute();
-    $('devDot').hidden = !out.some(function(x){ return x[0] !== 'ok'; });
+    $('devDot').hidden = !out.some(function(x){ return x[0] === 'err'; }) && (quiet || (!sharedOutput() && !out.some(function(x){ return x[0] === 'warn'; })));
     (dev.test||[]).forEach(function(x){ out.push(x); });
     var html = out.map(function(x){ return '<li class="'+x[0]+'">'+esc(x[1])+'</li>'; }).join('');
     if($('devStatus')._html !== html) $('devStatus').innerHTML = $('devStatus')._html = html;
@@ -934,8 +953,20 @@
     stopAll();
     $('afterLabel').textContent = title + (manual ? ' · 已停止' : ' · 演奏完畢，保留本輪票數');
     $('afterAction').textContent = manual ? '從 '+fmt(lastStop.time)+' 繼續' : '開新一輪';
+    $('chooseNext').hidden = manual || !nextSong();
     $('afterSong').hidden = false;
   }
+  function nextSong(){
+    return songs.filter(function(s){ return s.playable && !played.has(s.id); })
+      .sort(function(a,b){return b.votes-a.votes;})[0];
+  }
+  $('chooseNext').addEventListener('click', function(){
+    var song = nextSong();
+    if(!song){ toast('本輪沒有尚未演奏的可播曲目'); return; }
+    $('views').querySelector('[data-view=songs]').click();
+    $('search').value = ''; selId = song.id; $('afterSong').hidden = true;
+    renderSongs(); rows[selId].querySelector('.pick').focus();
+  });
   $('afterAction').addEventListener('click', function(){
     if(!lastStop){ $('resetBtn').click(); return; }
     var song = songs.find(function(s){ return s.id === lastStop.id; });
@@ -1015,15 +1046,16 @@
     audB.muted = muted() || $('volB').valueAsNumber === 0;
     audB.volume = muted() ? 0 : $('volB').value/100;
     $('volBv').textContent = $('volB').value;
-    renderRoute();
+    renderDevStatus();
   }
   $('volA').addEventListener('input', function(){ applyVols(); save('host.volA', this.value); });
   $('volB').addEventListener('input', function(){ applyVols(); save('host.volB', this.value); });
-  function toggleMute(){
+  function toggleMute(silent){
     var on = $('muteB').classList.toggle('on');
-    if(!on){ dev.guideLost = false; renderDevStatus(); }
+    if(!on) dev.guideLost = false;
     $('muteB').setAttribute('aria-pressed', on); $('muteB').textContent = on ? '已靜音' : '靜音';
-    applyVols(); toast(on ? '導唱已靜音' : '導唱恢復');
+    applyVols();
+    if(silent !== true) toast(on ? '導唱已靜音' : '導唱恢復');
   }
   $('muteB').addEventListener('click', toggleMute);
   $('volA').value = load('host.volA') || 100;
@@ -1123,6 +1155,7 @@
     setAttr($('backBtn'), 'aria-disabled', !cur); setAttr($('fwdBtn'), 'aria-disabled', !cur);
     setAttr($('bar'), 'aria-disabled', !cur);
     var notes = [];
+    if(sel && sel.hasVideo && !sel.hasInst) notes.push('音響將播放含人聲的 MV 原聲，導唱靜音不會移除原聲。');
     if(cur && !cur.hasInst) notes.push('無伴奏檔，改放 MV 原聲(含人聲)');
     if(cur && cur.guide === 'none') notes.push('這首沒有導唱，只播伴奏');
     if(cur && cur.guide === 'fail') notes.push('導唱載入失敗，只播伴奏');
@@ -1206,9 +1239,19 @@
   setInterval(function(){ if(cur) pushTransport(); }, 1000);
 
   // ---------- 清單 ----------
+  var heldOrder = null, releaseOrder;
+  function holdSongs(){
+    clearTimeout(releaseOrder);
+    if(!heldOrder) heldOrder = new Map(visibleSongs().map(function(song,i){return [song.id,i];}));
+    releaseOrder = setTimeout(function(){ heldOrder = null; renderSongs(); }, 1400);
+  }
+  $('songs').addEventListener('pointermove', holdSongs);
+  $('songs').addEventListener('scroll', holdSongs, {passive:true});
+  window.addEventListener('scroll', holdSongs, {passive:true});
   function visibleSongs(){
     var q = $('search').value.trim().toLowerCase();
     var list = songs.slice().sort(function(a,b){ return (b.votes-a.votes) || a.title.localeCompare(b.title,'zh-Hant'); });
+    if(heldOrder) list.sort(function(a,b){ return (heldOrder.get(a.id) ?? Infinity) - (heldOrder.get(b.id) ?? Infinity); });
     if(!q) return list;
     return list.filter(function(s){ return s.title.toLowerCase().indexOf(q)>=0; });
   }
@@ -1271,7 +1314,7 @@
     }
     if($('empty')) $('empty').remove();
     if(selId===null || !list.some(function(s){return s.id===selId;})) selId = list[0].id;
-    setText($('searchHint'), 'Enter 播放「'+list[0].title+'」'+(cur?'，換歌前會確認':''));
+    setText($('searchHint'), 'Enter 播放「'+list.find(function(s){return s.id===selId;}).title+'」'+(cur?'，換歌前會確認':''));
     var next = {};
     list.forEach(function(s, i){
       var li = next[s.id] = rows[s.id] || makeRow(s.id);
@@ -1307,14 +1350,17 @@
     selId = s.id; renderSongs();
     if(e.target.closest('.go')) startSong(s);
   });
-  $('search').addEventListener('input', function(){ selId = null; renderSongs(); });
+  $('search').addEventListener('input', function(){ heldOrder = null; selId = null; renderSongs(); });
   $('clearSearch').addEventListener('click', clearSearch);
   $('search').addEventListener('keydown', function(e){
     e.stopPropagation();
     if(e.isComposing || e.keyCode===229) return;   // 注音/拼音選字的 Enter 不算
     if(e.key==='Tab') byKey = true;
+    if(e.key==='ArrowDown' && rows[selId]){
+      e.preventDefault(); byKey = true; rows[selId].querySelector('.pick').focus();
+    }
     if(e.key==='Enter' && !e.repeat){
-      var s = visibleSongs()[0];
+      var s = visibleSongs().find(function(song){return song.id===selId;});
       if(s){ selId=s.id; renderSongs(); startSong(s); this.blur(); }
       else if(this.value.trim()) toast('沒有符合的歌，試試更短的關鍵字');
     }
@@ -1322,6 +1368,11 @@
   });
 
   // ---------- 側欄/狀態 ----------
+  $('rankToggle').addEventListener('click', function(){
+    var show = $('side').classList.toggle('expanded');
+    this.setAttribute('aria-expanded',show);
+    this.textContent = show ? '收合排行' : '展開排行';
+  });
   function renderRank(){
     var lb = (state && state.leaderboard) || [];
     var html = lb.length ? lb.map(function(r,i){
@@ -1348,6 +1399,7 @@
     var ls = s.libraryStatus||{};
     setText($('extractSt'), ls.extracting ? ('正在抽導唱:'+ls.extracting+(ls.queued?'(還有 '+ls.queued+' 首)':'')) : '');
     setText($('pubUrl'), s.publicUrl);
+    setText($('wifi'), s.wifiName ? 'Wi-Fi · '+s.wifiName : '未設定 Wi-Fi 名稱，請在現場告知觀眾。');
     var qr = '/api/qr.png?url='+encodeURIComponent(s.publicUrl);
     if($('qrMini')._qr !== qr || (back && qrFailed)){ qrFailed = false; $('qrMini')._qr = qr; $('qrMini').src = qr; }
     // 斷線期間沒送到的、或伺服器重啟後忘掉的演出狀態，補回大螢幕
