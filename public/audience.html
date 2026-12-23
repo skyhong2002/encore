@@ -55,8 +55,8 @@
   #options[aria-expanded=true],#options.changed{color:#d4e5ff; border-color:#6587b8}
   .settings:not([hidden]){display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin:10px 12px 0}
   #skipLabel{margin-top:8px}
-  #toast{flex:1; min-width:0; overflow-wrap:anywhere; line-height:1.45; color:#91eaba}
-  #toast:empty,.quota:has(#toast:not(:empty)) :is(#dots,#round){display:none!important}
+  #toast{flex:1 1 150px; min-width:0; overflow-wrap:anywhere; line-height:1.45; color:#91eaba}
+  #toast:empty,.quota:has(#toast:not(:empty)) #round{display:none!important}
   #voteDialog{background:var(--card); color:var(--ink); border:1px solid #846932; padding:22px;
     width:min(410px,90vw); border-radius:18px; overflow-wrap:anywhere}
   #voteDialog::backdrop{background:#05080fce}
@@ -73,6 +73,7 @@
   .search input:focus{outline:none}
   #offline,#storageWarning{padding:8px 12px; background:#502329; color:white; border-radius:10px; margin:0 12px 12px; line-height:1.5}
   #offline:not([hidden]){display:flex; align-items:center; gap:10px; font-size:14px}
+  #offline span{flex:1}
   #offline button{flex:none}
   #offline button,.empty button{background:transparent; color:var(--accent); border:1px solid; border-radius:10px; padding:0 12px; min-height:44px; margin:4px}
   h2{flex-wrap:wrap; font-size:16px; display:flex; justify-content:space-between; align-items:center; margin:14px 3px 10px}
@@ -117,6 +118,8 @@
   .add{display:grid; place-items:center; min-width:48px; height:36px; border-radius:10px; background:#332c20;
     border:1px solid #755929; color:var(--accent); font:700 15px/1 system-ui}
   .song .live{color:#77e4ac}
+  .direct .song[aria-disabled=false] .add{position:relative; min-width:56px; height:46px; font-size:18px; border-width:2px}
+  .direct .song .add::before{content:""; position:absolute; inset:-10px -12px}
   .song[aria-disabled=true] .add{color:#b8c7df; border-color:#485671; background:#20293d}
   .song[aria-disabled=true]:not(.sending) .add{font-size:14px}
   #total{max-width:42%; text-align:right; line-height:1.35}
@@ -197,7 +200,7 @@
   <div id="voteCounts"><span>全場共 <b id="allVotes"></b></span><span>你已投這首 <b id="yours"></b></span></div>
   <p id="voteSummary"></p>
   <p id="voteImpact" hidden></p>
-  <label id="skipLabel"><input id="skip" type="checkbox">這輪不再詢問，點歌直接投票</label>
+  <label id="skipLabel"><input id="skip" type="checkbox">這輪按 +1 直接投票，不再詢問</label>
   <form method="dialog"><button value="cancel">取消</button><button id="castVote" value="vote">投一票</button></form>
 </dialog>
 
@@ -226,7 +229,7 @@
     $('toast').textContent = msg;
     $('toast').title = msg;
     clearTimeout(timer);
-    timer = setTimeout(() => $('toast').textContent = '', 3500);
+    timer = setTimeout(() => $('toast').textContent = '', 6000);
   }
 
   function setText(node, value){
@@ -278,7 +281,7 @@
     quota.classList.toggle('stale', offline && !checkVote);
     $('receipt').classList.toggle('wait', !!checkVote);
     setText($('quotaText'), checkVote ? '餘票待確認' : offline ? '斷線前剩 '+remaining+' / '+maxVotes+' 票' : left ? '還有 ' + remaining + ' / ' + maxVotes + ' 票' + rule : '本輪已投完，等下一輪');
-    let hint = $('checkFirst').checked ? '點歌名後確認投票，可以重複投給同一首。' : '點歌名就投一票，可以重複投給同一首。';
+    let hint = $('checkFirst').checked ? '點歌名後確認投票，可以重複投給同一首。' : '按 +1 直接投票，點歌名會先確認。';
     if(offline) hint = '連線恢復後會自動更新票數。';
     else if(!songs.length) hint = '有歌可點時，清單會自動更新。';
     else if(!clientId) hint = '你可以搜尋歌名、查看即時票數。';
@@ -305,6 +308,7 @@
     const query = $('search').value.trim().toLowerCase();
     const list = $('list');
     list.classList.toggle('closed', !left);
+    list.classList.toggle('direct', !!direct);
     const focus = document.activeElement;
     const buttons = new Map(Array.from(list.querySelectorAll('button.song'), b => [b.dataset.id,b]));
     const leader = nextPlayable(songs, nowPlaying?.songId);
@@ -490,11 +494,13 @@
     if(!btn) return;
     const songId = btn.dataset.id;
     const title = btn.querySelector('.t span').textContent;
-    if($('checkFirst').checked && clientId && !offline && data.remaining){
+    // 一鍵投票只認 +1，誤觸歌名仍會先確認。鍵盤操作沒有座標，直接視為按下 +1。
+    const direct = !$('checkFirst').checked && (e.target.closest('.add') || e.detail === 0);
+    if(!direct && clientId && !offline && data.remaining){
       chosen = {songId, title, round:data.roundId};
       $('voteTitle').textContent = '投給《'+title+'》？';
       explainVote(songId);
-      $('skipLabel').hidden = data.remaining <= 1;
+      $('skipLabel').hidden = data.remaining <= 1 || !$('checkFirst').checked;
       $('skip').checked = false;
       $('voteDialog').returnValue = '';
       $('voteDialog').showModal();

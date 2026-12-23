@@ -132,7 +132,7 @@
   #stage.no-video video,#stage.no-video .ov-title{display:none}
   #stage.no-video #novid{display:flex}
   #stage.no-video .ov-main{grid-area:media; place-self:start center; padding:5vh 0 0; background:none; z-index:1}
-  #stage.no-video:has(#count.on) .ov-main{visibility:hidden}
+  #stage.no-video:has(#count.on) .ov-main,#stage:has(#count.on) .ov-title{visibility:hidden}
   #stage.no-video .ov-label{font-size:clamp(16px,3vmin,42px)}
   .network{white-space:pre-line; overflow-wrap:anywhere; max-width:100%}
   .qrwrap .network{order:-1}
