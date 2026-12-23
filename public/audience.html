@@ -42,9 +42,15 @@
   #dots i{width:14px; height:10px; border-radius:3px; background:var(--accent)}
   #dots .used{background:#33405b}
   #round{margin-left:auto; color:var(--dim); font-size:14px}
-  #guard{display:inline-flex; gap:5px; align-items:center; font-size:14px; color:#d7e3f8; min-height:44px; cursor:pointer}
-  #guard input{accent-color:var(--accent); width:19px; height:19px; margin:0}
-  #guard[hidden]{display:none}
+  #guard,#skipLabel{display:inline-flex; gap:5px; align-items:center; font-size:14px; color:#d7e3f8; min-height:44px; cursor:pointer}
+  #guard input,#skipLabel input{accent-color:var(--accent); width:19px; height:19px; margin:0}
+  #guard[hidden],#skipLabel[hidden],.controls[hidden],.quota[hidden]{display:none}
+  #options,.settings button{background:#161e30; border:1px solid #455471; border-radius:10px; min-height:46px; padding:0 14px; font-size:15px}
+  #options[aria-expanded=true],#options.changed{color:var(--accent); border-color:#80622a}
+  .settings:not([hidden]){display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin:10px 12px 0}
+  #skipLabel{margin-top:8px}
+  #toast{flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:#91eaba}
+  #toast:empty,.quota:has(#toast:not(:empty)) :is(#dots,#round){display:none!important}
   #voteDialog{background:var(--card); color:var(--ink); border:1px solid #846932; padding:22px;
     width:min(410px,90vw); border-radius:18px; overflow-wrap:anywhere}
   #voteDialog::backdrop{background:#05080fce}
@@ -58,11 +64,11 @@
   input{border:none; padding:0; background:none; min-width:0; width:100%; height:44px; color:var(--ink)}
   input::placeholder{color:var(--dim)}
   .search input:focus{outline:none}
-  .quota[hidden]{display:none}
   #offline,#storageWarning{padding:8px 12px; background:#502329; color:white; border-radius:10px; margin:0 12px 12px; line-height:1.5}
   #offline:not([hidden]){display:flex; align-items:center; gap:10px; font-size:14px}
   #offline button{flex:none}
   #offline button,.empty button{background:transparent; color:var(--accent); border:1px solid; border-radius:10px; padding:0 12px; min-height:44px; margin:4px}
+  main h2[hidden]{display:none}
   h2{flex-wrap:wrap; font-size:16px; display:flex; justify-content:space-between; align-items:center; margin:14px 3px 10px}
   #sortMode{margin-left:auto; margin-right:12px; background:transparent; color:var(--dim); border:1px solid #465573; border-radius:10px; font-size:14px; padding:0 10px; min-height:44px}
   #sortMode.locked{color:var(--accent); border-color:var(--accent)}
@@ -95,12 +101,25 @@
   .empty p{margin:4px auto 12px}
   #receipt{font-size:14px; margin:0 14px 10px; line-height:1.5; overflow-wrap:anywhere; color:#ffe09a}
   #receipt:empty{display:none}
-  #toast{position:fixed; z-index:5; bottom:calc(20px + env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%);
-    background:var(--accent); color:var(--accent-ink); border-radius:16px; padding:12px 20px;
-    width:max-content; max-width:min(92%,560px); font-weight:700; box-shadow:0 6px 28px #0009; pointer-events:none; overflow-wrap:anywhere}
-  #toast:empty{display:none}
-  @media(max-width:500px){.sound{width:28%; bottom:24%; height:36%} .quota,.controls{padding:0 10px; gap:6px}
-    .song{font-size:17px} .quota{font-size:14px} #dots i{width:10px}}
+  @media(max-width:600px){
+    header{padding:14px 0 10px; display:grid; grid-template-columns:auto 1fr; column-gap:10px; align-items:center}
+    .brand{font-size:14px; gap:6px}
+    .brand img{width:27px}
+    .brand .liveName{display:none}
+    h1{font-size:22px; margin:0; letter-spacing:.02em}
+    .sound{width:18%; height:24px; top:16px}
+    #hint{font-size:14px; margin-top:5px; grid-column:1/-1}
+    body:has(#now:not([hidden]),#offline:not([hidden]),#storageWarning:not([hidden])) :is(#hint,.sound){display:none}
+    #now{font-size:15px; margin-bottom:10px; padding:6px 10px}
+    .tools{padding:10px 0; margin-bottom:12px}
+    .quota,.controls{padding:0 10px; gap:7px}
+    .quota{font-size:14px; margin-bottom:8px}
+    #dots i{width:10px}
+    main h2{margin:10px 2px; font-size:15px}
+    #list{gap:7px}
+    .song{font-size:17px; min-height:62px; padding-block:9px}
+    .add{width:34px; height:34px}
+  }
   @media(max-width:359px){#guard{font-size:13px}.controls{padding-inline:8px;gap:4px}.search{min-width:110px}}
   @media(max-height:560px){.tools{position:static}.song{scroll-margin-top:10px}}
   @media(prefers-reduced-motion:no-preference){
@@ -111,7 +130,7 @@
 </head>
 <body>
 <header>
-  <div class="brand"><img src="/static/logo.svg" alt=""><span id="group">竹韻口琴社</span> · 口琴 Live</div>
+  <div class="brand"><img src="/static/logo.svg" alt=""><span id="group">竹韻口琴社</span><span class="liveName">· 口琴 Live</span></div>
   <svg class="sound" viewBox="0 0 176 80" aria-hidden="true">
     <defs><linearGradient id="gold"><stop stop-color="#ffc94d" stop-opacity=".18"/><stop offset=".55" stop-color="#ffc94d"/><stop offset="1" stop-color="#ff8a3d" stop-opacity=".25"/></linearGradient></defs>
     <path stroke="url(#gold)" stroke-width="5" stroke-linecap="round" d="M4 38v4 M12 34v12 M20 29v22 M28 36v8 M36 22v36 M44 12v56 M52 25v30 M60 32v16 M68 19v42 M76 6v68 M84 25v30 M92 36v8 M100 29v22 M108 15v50 M116 24v32 M124 35v10 M132 28v24 M140 21v38 M148 30v20 M156 37v6 M164 33v14 M172 38v4"/>
@@ -125,25 +144,31 @@
   <div id="storageWarning" role="alert" hidden>目前只能看排行。請允許此網站儲存資料後重新整理，才能記住你的票數。</div>
   <div class="quota">
     <span id="dots" aria-hidden="true"></span><span id="quotaText" role="status">正在取得票數…</span>
-    <span id="round"></span>
+    <span id="toast" role="status"></span><span id="round"></span>
   </div>
   <div id="receipt" role="status"></div>
   <div class="controls">
     <label class="search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
     <input type="search" id="search" placeholder="搜尋歌名" aria-label="搜尋歌名" autocomplete="off" disabled></label>
+    <button type="button" id="options" aria-expanded="false" aria-controls="settings">選項</button>
+  </div>
+  <div class="settings" id="settings" hidden>
     <label id="guard" hidden><input id="checkFirst" type="checkbox" checked autocomplete="off">投票前確認</label>
+    <button id="sortMode" title="票數持續更新，歌曲位置不變">固定順序</button>
   </div>
 </div>
 <main>
-  <h2><span id="listHeading">即時排行</span><button id="sortMode" title="票數持續更新，歌曲位置不變">固定順序</button><span id="total"></span></h2>
+  <h2><span id="listHeading">即時排行</span><span id="total"></span></h2>
   <div id="list"><div class="empty">正在載入曲目…</div></div>
 </main>
 <dialog id="voteDialog" aria-labelledby="voteTitle" aria-describedby="voteSummary">
   <h2 id="voteTitle"></h2>
   <p id="voteSummary"></p>
+  <label id="skipLabel"><input id="skip" type="checkbox">這輪不再詢問，點歌直接投票</label>
   <form method="dialog"><button value="cancel" autofocus>取消</button><button id="castVote" value="vote">投一票</button></form>
 </dialog>
-<div id="toast" role="status"></div>
+
+<script src="/static/ranking.js"></script>
 <script>
 (function(){
   'use strict';
@@ -166,6 +191,7 @@
   let data, pending, polling = false, offline = false, timer;
   function toast(msg){
     $('toast').textContent = msg;
+    $('toast').title = msg;
     clearTimeout(timer);
     timer = setTimeout(() => $('toast').textContent = '', 2500);
   }
@@ -175,7 +201,14 @@
   }
 
   function render(){
-    $('sortMode').hidden = !data?.songs.length;
+    const empty = !data?.songs.length;
+    document.querySelector('.controls').hidden = empty;
+    document.querySelector('.quota').hidden = empty || !clientId;
+    document.querySelector('main h2').hidden = empty;
+    if(empty) showOptions(false);
+    const direct = !$('checkFirst').checked && data?.remaining && clientId;
+    setText($('options'),direct ? '一鍵投票 ▾' : '選項');
+    $('options').classList.toggle('changed', !!direct || locked);
     $('offline').hidden = !offline;
     if(!data){
       if(offline) $('list').textContent = '等連線恢復後，曲目會自動出現。';
@@ -215,12 +248,11 @@
     list.classList.toggle('closed', !left);
     const focus = document.activeElement;
     const buttons = new Map(Array.from(list.querySelectorAll('button.song'), b => [b.dataset.id,b]));
-    const leader = songs.reduce((best,s) => {
-      if(s.played || !s.votes || s.id === nowPlaying?.songId) return best;
-      return !best || s.votes > best.votes ? s : best;
-    }, null);
+    const leader = nextPlayable(songs, nowPlaying?.songId);
+    const ranks = new Map([...songs].sort(compareSongs).map((s,i) => [s.id, i+1]));
     let shown = 0;
-    songs.forEach((s, i) => {
+    songs.forEach(s => {
+      const rank = ranks.get(s.id);
       if(!s.title.toLowerCase().includes(query)) return;
       let btn = buttons.get(s.id);
       if(!btn){
@@ -231,20 +263,19 @@
       }
       const mine = myVotes[s.id] || 0;
       const playing = nowPlaying?.songId === s.id;
-      btn.className = 'song' + (mine ? ' voted' : '') + (!locked && i<3 ? ' top' : '')
-        + (!locked && s === leader ? ' lead' : '') + (!playing && s.played ? ' played' : '');
+      btn.className = 'song' + (mine ? ' voted' : '') + (rank<=3 ? ' top' : '')
+        + (s === leader && s.votes ? ' lead' : '') + (!playing && s.played ? ' played' : '');
       const disabled = !left || offline || !!pending;
       btn.setAttribute('aria-disabled', disabled);
-      btn.tabIndex = !left || offline ? -1 : 0;
-      btn.querySelector('.rank').hidden = locked;
-      setText(btn.querySelector('.rank'), String(i + 1).padStart(2,'0'));
+      setText(btn.querySelector('.rank'), String(rank).padStart(2,'0'));
+      setText(btn.querySelector('.add'), $('checkFirst').checked ? '›' : '+');
       setText(btn.querySelector('.t span'),s.title);
       const detail = btn.querySelector('small');
       const notes = [];
       if(pending === s.id) notes.push('送出中…');
       if(mine) notes.push('你投了 ' + mine + ' 票');
       if(playing) notes.push(phase + (!disabled ? ' · 可再點' : ''));
-      if(!locked && s === leader && i > 0 && (songs[0].played || nowPlaying)) notes.push('未演奏曲目中票數最高');
+      if(s === leader && s.votes && rank > 1) notes.push('待演奏最高票');
       if(!playing && s.played) notes.push(!disabled ? '本輪已演奏 · 可再點' : '本輪已演奏');
       if(!s.playable) notes.push(left && !offline ? '尚待補檔，可先投票，補檔後才能演奏' : '尚待補檔，補檔後才能演奏');
       detail.hidden = !notes.length;
@@ -253,7 +284,7 @@
       const votes = btn.querySelector('b');
       if(votes.textContent && Number(votes.textContent) < s.votes) btn.querySelector('.v').classList.add('bump');
       setText(votes,String(s.votes));
-      btn.setAttribute('aria-label', [s.title,locked ? '' : '第 ' + (i+1) + ' 名',s.votes + ' 票', ...notes, disabled ? '' : $('checkFirst').checked ? '確認投票' : '投一票'].join(' '));
+      btn.setAttribute('aria-label', [s.title,'第 ' + rank + ' 名',s.votes + ' 票', ...notes, disabled ? '' : $('checkFirst').checked ? '確認投票' : '投一票'].join(' '));
       if(list.children[shown] !== btn) list.insertBefore(btn, list.children[shown] || null);
       shown++;
     });
@@ -285,7 +316,15 @@
 
   // 手指按住、捲動或連投時維持原順序，票數和剩餘額度仍以伺服器為準。
   let orderTimer, touching = false, locked = false;
+  function showOptions(open){
+    $('settings').hidden = !open;
+    $('options').setAttribute('aria-expanded',open);
+  }
+  $('options').addEventListener('click', () => showOptions($('settings').hidden));
   $('checkFirst').addEventListener('change',render);
+  $('settings').addEventListener('keydown',e => {
+    if(e.key === 'Escape'){ showOptions(false); $('options').focus(); }
+  });
   $('sortMode').addEventListener('click', () => {
     locked = !locked;
     $('sortMode').classList.toggle('locked',locked);
@@ -296,7 +335,7 @@
     render();
   });
   function sortSongs(){
-    data.songs.sort((a,b) => b.votes-a.votes || a.title.localeCompare(b.title,'zh-Hant'));
+    data.songs.sort(compareSongs);
   }
   function holdOrder(){
     clearTimeout(orderTimer);
@@ -358,6 +397,7 @@
       toast('輪次或曲目已變更，這票沒有送出。');
       return;
     }
+    if($('skip').checked) $('checkFirst').checked = false;
     cast(choice.songId, choice.title);
   });
   $('list').addEventListener('click', e => {
@@ -376,6 +416,8 @@
       chosen = {songId, title, round:data.roundId};
       $('voteTitle').textContent = '投給《'+title+'》？';
       $('voteSummary').textContent = '這首已投 '+(data.myVotes[songId] || 0)+' 票。投出後，本輪還剩 '+(data.remaining-1)+' 票。';
+      $('skipLabel').hidden = data.remaining <= 1;
+      $('skip').checked = false;
       $('voteDialog').returnValue = '';
       $('voteDialog').showModal();
       return;
@@ -401,7 +443,7 @@
         myVotes[songId] = (myVotes[songId] || 0) + 1;
         data = {...data, myVotes, remaining:res.remaining, roundId:res.roundId};
         data.songs.find(s => s.id === songId).votes = res.votes;
-        toast('已投給《' + title + '》，剩 '+res.remaining+' 票');
+        toast('已投給《' + title + '》');
       } else if(res.reason === 'limit'){
         data = {...data,remaining:0};
         toast('本輪的票已投完');

@@ -172,6 +172,28 @@
     .ov-board h2,.ov-qr span,.network,.ov-qr .url{font-size:12px}
   }
 
+  /* 演出時將狀態放在曲名下方，右邊留給票數。 */
+  @media(min-aspect-ratio:1001/1000){
+    .ov-board ol.rank li{display:grid; grid-template-columns:2ch minmax(0,1fr) auto;
+      column-gap:.45em; row-gap:.05em; line-height:1.18; font-size:clamp(12px,min(1.54vw,2.62vh),42px); padding-block:.22em}
+    .ov-board .ti{grid-column:2; grid-row:1}
+    .ov-board .n{grid-column:1; grid-row:1}
+    .ov-board .vt{grid-column:3; grid-row:1}
+    .ov-board :is(.playingMark,.played,.unplayed){grid-column:2; grid-row:2}
+    .overlay{gap:2vh}
+    .ov-qr{gap:.7vh}
+    .ov-qr img{width:min(21vw,27vh)}
+  }
+  @media(max-height:520px) and (orientation:landscape){
+    #stage{grid-template-columns:minmax(0,1fr) max(238px,30vw)}
+    .ov-board ol.rank li{display:flex; padding-block:.18em; font-size:12px}
+    .overlay{gap:1vh}
+    .ov-qr{display:grid; grid-template-columns:auto minmax(0,1fr); gap:4px 10px; text-align:left; width:100%}
+    .ov-qr .qrcard{grid-row:1/4; grid-column:1}
+    .ov-qr img{width:22vh}
+    .ov-qr .network{grid-row:1; grid-column:2}
+  }
+
   /* ---------- 倒數 ---------- */
   #count{grid-area:media; z-index:2; min-height:0; overflow:hidden; display:none; align-items:center; justify-content:center;
     background:rgba(3,5,10,.82); backdrop-filter:blur(6px);}
@@ -261,6 +283,7 @@
 <div id="connection" role="status" hidden>連線中斷 · 正在重新連線</div>
 <button type="button" id="fullscreen" class="hint" title="全螢幕 (F)">全螢幕 F</button>
 
+<script src="/static/ranking.js"></script>
 <script>
 (function(){
   var vid = document.getElementById('vid');
@@ -301,15 +324,16 @@
       el.innerHTML = '<li class="none">曲庫準備中<br>曲目上架後就能點歌</li>';
       return;
     }
-    var html = '', lead = rows.find(function(r){ return !r.played && r.votes && (!playing || playing.songId !== r.id); });
+    var html = '', lead = nextPlayable(rows, playing && playing.songId);
     for(var i=0;i<Math.min(rows.length,limit);i++){
       var r = rows[i];
       var live = playing && playing.songId === r.id;
-      html += '<li data-id="'+r.id+'" class="'+(live ? '' : r.played ? 'done' : r === lead ? 'lead' : '')+'">'
+      html += '<li data-id="'+r.id+'" class="'+(live ? '' : r.played ? 'done' : r === lead && r.votes ? 'lead' : '')+'">'
         + '<span class="n">'+String(i+1).padStart(2,'0')+'</span>'
         + '<span class="ti">'+esc(r.title)+'</span>'
         + (live ? '<span class="playingMark">演奏中</span>' : r.played ? '<span class="played">已演奏</span>'
-          : r === lead && i > 0 ? '<span class="unplayed">待演奏最高票</span>' : '')
+          : !r.playable ? '<span class="played">待補檔</span>'
+          : r === lead && r.votes && i > 0 ? '<span class="unplayed">待演奏最高票</span>' : '')
         + '<span class="vt">'+r.votes+'<small>票</small></span></li>';
     }
     el.innerHTML = html;

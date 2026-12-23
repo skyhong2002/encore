@@ -1,6 +1,7 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
+const { compareSongs } = require('../public/ranking');
 
 const MAX_VOTES_PER_CLIENT = 3;
 
@@ -96,8 +97,8 @@ class Store {
   voteCount(songId) { return this.votes.get(songId) || 0; }
 
   leaderboard(songs, limit) {
-    const rows = songs.map((s) => ({ id: s.id, title: s.title, votes: this.voteCount(s.id), played: this.played.has(s.id) }));
-    rows.sort((a, b) => b.votes - a.votes || a.title.localeCompare(b.title, 'zh-Hant'));
+    const rows = songs.map((s) => ({ id: s.id, title: s.title, playable: s.playable, votes: this.voteCount(s.id), played: this.played.has(s.id) }));
+    rows.sort(compareSongs);
     return typeof limit === 'number' ? rows.slice(0, limit) : rows;
   }
 }

@@ -217,10 +217,10 @@ app.post('/api/nowplaying', (req, res) => {
   res.json({ ok: true, nowPlaying });
 });
 
-// 提早收尾只記錄剛停止的這首，不開新輪，也不改動播放或票數。
+// 提早收尾只記錄正在播放或剛停止的曲目，不開新輪，也不改動播放或票數。
 app.post('/api/played', (req, res) => {
   const { songId, roundId } = req.body || {};
-  if (roundId !== store.roundId || !songId || songId !== stoppedId || !library.get(songId)) {
+  if (roundId !== store.roundId || !songId || (songId !== stoppedId && songId !== nowPlaying?.songId) || !library.get(songId)) {
     return res.status(409).json({ ok: false, error: '輪次或播放曲目已變更，請重新確認。' });
   }
   store.played.add(songId);
