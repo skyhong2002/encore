@@ -8,211 +8,282 @@
 <link rel="icon" href="/static/logo.svg" type="image/svg+xml">
 <style>
   :root{
-    --bg:#0b0f1a; --card:#161c2c; --card2:#1d2436; --line:#2b3446;
-    --ink:#f2f5fb; --dim:#93a0bb; --accent:#ffc94d; --accent-ink:#2a1d00;
-    --good:#4ade80;
+    color-scheme:dark;
+    --bg:#0b0f1a; --card:#161c2c; --line:#303b54; --ink:#f2f5fb; --dim:#afbed9;
+    --accent:#ffc94d; --accent-ink:#2a1d00;
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC",sans-serif;
+    background:var(--bg); color:var(--ink);
   }
-  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
-  html,body{margin:0; padding:0; background:var(--bg); color:var(--ink);
-    font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Helvetica Neue",sans-serif;}
-  body{padding-bottom:40px;}
-  header{position:sticky; top:0; z-index:10; background:rgba(11,15,26,.92);
-    backdrop-filter:blur(12px); border-bottom:1px solid var(--line);
-    padding:calc(env(safe-area-inset-top) + 14px) 16px 12px;}
-  .brand{display:flex; align-items:baseline; gap:10px; flex-wrap:wrap;}
-  .brand h1{margin:0; font-size:22px; letter-spacing:.5px;}
-  .brand span{font-size:13px; color:var(--dim);}
-  .now{margin-top:10px; padding:11px 14px; border-radius:12px;
-    background:linear-gradient(100deg,#3a2a00,#5a4000); border:1px solid #7a5a10;
-    font-size:16px; font-weight:600; display:none; align-items:center; gap:9px;}
-  .now.on{display:flex;}
-  .now .eq{display:inline-flex; gap:2.5px; align-items:flex-end; height:16px;}
-  .now .eq i{width:3.5px; background:var(--accent); border-radius:2px; animation:eq .9s ease-in-out infinite;}
-  .now .eq i:nth-child(2){animation-delay:.15s} .now .eq i:nth-child(3){animation-delay:.3s}
-  @keyframes eq{0%,100%{height:5px}50%{height:16px}}
-  .quota{margin-top:10px; font-size:14px; color:var(--dim); display:flex; align-items:center; gap:8px;}
-  .dots{display:inline-flex; gap:5px;}
-  .dot{width:11px; height:11px; border-radius:50%; background:var(--accent); box-shadow:0 0 8px rgba(255,201,77,.5);}
-  .dot.used{background:#2b3446; box-shadow:none;}
-  main{padding:14px 16px 0; display:flex; flex-direction:column; gap:10px;}
-  .song{display:flex; align-items:center; gap:13px; width:100%; text-align:left;
-    background:var(--card); border:1px solid var(--line); border-radius:15px;
-    padding:16px 15px; color:var(--ink); font-size:19px; font-weight:600; font-family:inherit;
-    transition:transform .11s ease, background .15s ease, border-color .15s ease;}
-  .song:active{transform:scale(.975); background:var(--card2);}
-  .song[disabled]{opacity:.5;}
-  .song.voted{border-color:var(--accent);}
-  .rank{flex:0 0 30px; text-align:center; font-size:15px; font-weight:800; color:var(--dim); font-variant-numeric:tabular-nums;}
-  .song:nth-child(1) .rank, .rank.top{color:var(--accent);}
-  .t{flex:1; min-width:0; line-height:1.32; word-break:break-word;}
-  .t small{display:block; font-size:12px; font-weight:500; color:var(--dim); margin-top:3px;}
-  .v{flex:0 0 auto; display:flex; flex-direction:column; align-items:center; gap:1px;
-    min-width:56px; padding:6px 10px; border-radius:11px; background:#0e1322; border:1px solid var(--line);}
-  .v b{font-size:21px; line-height:1; font-variant-numeric:tabular-nums;}
-  .v span{font-size:10.5px; color:var(--dim); letter-spacing:1px;}
-  .v.bump{animation:bump .45s ease;}
-  @keyframes bump{0%{transform:scale(1)}35%{transform:scale(1.28); background:#3a2a00}100%{transform:scale(1)}}
-  .empty{text-align:center; color:var(--dim); padding:60px 20px; font-size:16px; line-height:1.7;}
-  #toast{position:fixed; left:50%; bottom:calc(env(safe-area-inset-bottom) + 22px); transform:translate(-50%,20px);
-    background:var(--accent); color:var(--accent-ink); font-weight:700; font-size:16px;
-    padding:13px 22px; border-radius:999px; opacity:0; pointer-events:none;
-    transition:opacity .2s ease, transform .2s ease; z-index:50; box-shadow:0 8px 30px rgba(0,0,0,.5);}
-  #toast.show{opacity:1; transform:translate(-50%,0);}
-  footer{text-align:center; color:var(--dim); font-size:12.5px; padding:26px 20px 10px; line-height:1.7;}
-  .offline{background:#7f1d1d; color:#fff; text-align:center; font-size:13px; padding:7px; display:none;}
-  .offline.on{display:block;}
+  *{box-sizing:border-box}
+  body{margin:0; min-height:100vh; padding:env(safe-area-inset-top) max(16px,env(safe-area-inset-right)) calc(36px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));
+    background:radial-gradient(ellipse 640px 380px at 38% 0, #33261b, transparent),
+      radial-gradient(ellipse 540px 600px at 85% 65%,#111b35,transparent)}
+  body>*{max-width:760px; margin:auto}
+  button,input{font:inherit; color:inherit}
+  button{cursor:pointer; touch-action:manipulation}
+  :focus-visible{outline:3px solid #93c5ff; outline-offset:3px}
+  header{padding:clamp(22px,4vh,40px) 0 18px; position:relative}
+  .brand{display:flex; align-items:center; gap:10px; font-weight:600; color:#f5d998; overflow-wrap:anywhere}
+  .brand img{width:36px}
+  h1{font-size:clamp(32px,6vw,46px); margin:14px 0 5px; letter-spacing:.04em}
+  p{margin:0; color:var(--dim); font-size:15px; line-height:1.6}
+  .sound{position:absolute; right:0; bottom:20%; width:35%; max-width:220px; height:66%; z-index:0; pointer-events:none}
+  .brand,h1,p{position:relative; z-index:1}
+  #now{border-left:3px solid var(--accent); background:#292418; padding:12px 15px; border-radius:4px 12px 12px 4px;
+    overflow-wrap:anywhere; line-height:1.5; margin-bottom:14px}
+  #now b{color:var(--accent); margin-right:12px}
+  .tools{position:sticky; top:0; z-index:3; background:rgba(11,15,26,.97); padding:12px 0;
+    box-shadow:0 0 0 1px var(--line); border-radius:16px; margin-bottom:16px}
+  .quota,.controls{display:flex; align-items:center; gap:10px; padding:0 14px; flex-wrap:wrap}
+  .quota{font-size:15px; font-weight:600; font-variant-numeric:tabular-nums; margin-bottom:12px}
+  #quotaText{color:var(--accent)}
+  #dots{display:flex; gap:5px}
+  #dots i{width:14px; height:10px; border-radius:3px; background:var(--accent)}
+  #dots .used{background:#33405b}
+  #round{margin-left:auto; color:var(--dim); font-size:14px}
+  .search{display:flex; gap:9px; padding:0 12px; flex:1; min-width:130px; align-items:center;
+    border:1px solid #43516d; background:#121928; border-radius:10px; color:var(--dim)}
+  .search:focus-within{border-color:var(--accent)}
+  input{border:none; padding:0; background:none; min-width:0; width:100%; height:44px; color:var(--ink)}
+  input::placeholder{color:var(--dim)}
+  input:focus{outline:none}
+  .quota[hidden]{display:none}
+  #offline,#storageWarning{padding:8px 12px; background:#502329; color:white; border-radius:10px; margin:0 12px 12px; line-height:1.5}
+  #offline button,.empty button{background:transparent; color:var(--accent); border:1px solid; border-radius:10px; padding:0 12px; min-height:44px; margin:4px}
+  h2{font-size:16px; display:flex; justify-content:space-between; align-items:center; margin:22px 3px 12px}
+  #total{font-size:14px; color:var(--dim); font-weight:500}
+  #list{display:grid; gap:9px}
+  .song{display:flex; align-items:center; text-align:left; gap:clamp(9px,2vw,18px);
+    width:100%; border:1px solid var(--line); border-radius:14px; padding:12px clamp(10px,2vw,18px); min-height:70px;
+    background:var(--card); font-size:18px; font-weight:650; font-variant-numeric:tabular-nums;
+    scroll-margin-block:190px 80px; transition:background .15s,border-color .15s}
+  .song.lead{background:linear-gradient(115deg,#372d1d,#1e2030 75%); border-color:#80622a}
+  .song.voted{border-color:var(--accent)}
+  @media(hover:hover){.song[aria-disabled=false]:hover{border-color:var(--accent); background:#262c3c}}
+  .song[aria-disabled=true]{cursor:default}
+  .song[aria-disabled=false]:active{background:#3e321d}
+  .rank{font-size:15px; width:2ch; text-align:center; color:var(--dim)}
+  .top .rank,.lead .v b{color:var(--accent)}
+  .t{flex:1; min-width:0; line-height:1.4; overflow-wrap:anywhere}
+  .t small{display:block; font-size:13px; font-weight:500; color:var(--dim); margin-top:3px}
+  .t .mine{color:var(--accent)}
+  .v{font-size:13px; font-weight:500; color:var(--dim); white-space:nowrap}
+  .v b{font-size:19px; font-weight:700; margin-right:4px; color:var(--ink)}
+  .add{display:grid; place-items:center; width:38px; height:38px; border-radius:50%; background:#332c20;
+    border:1px solid #755929; color:var(--accent); font:24px/1 system-ui}
+  .lead .add{background:var(--accent); color:var(--accent-ink)}
+  [aria-disabled=true] .add{opacity:.35}
+  .closed .add{display:none}
+  .empty{padding:32px 16px; border:1px dashed #52617b; border-radius:14px; text-align:center; line-height:1.8}
+  .empty p{margin:4px auto 12px}
+  #toast{position:fixed; z-index:5; bottom:calc(20px + env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%);
+    background:var(--accent); color:var(--accent-ink); border-radius:16px; padding:12px 20px;
+    width:max-content; max-width:min(92%,560px); font-weight:700; box-shadow:0 6px 28px #0009; pointer-events:none; overflow-wrap:anywhere}
+  #toast:empty{display:none}
+  @media(max-width:500px){.sound{width:28%; bottom:24%; height:36%} .quota,.controls{padding:0 10px; gap:6px}
+    .song{font-size:17px} .quota{font-size:14px} #dots i{width:10px}}
+  @media(max-height:560px){.tools{position:static}.song{scroll-margin-top:10px}}
+  @media(prefers-reduced-motion:no-preference){
+    .bump{animation:bump .45s ease}
+    @keyframes bump{45%{transform:scale(1.18); color:var(--accent)}}
+  }
 </style>
 </head>
 <body>
-<div class="offline" id="offline">⚠️ 跟攤位失去連線 — 請確認還連著熱點</div>
 <header>
-  <div class="brand"><img src="/static/logo.svg" alt="" style="width:30px;height:30px;border-radius:22%;align-self:center"><h1>掃碼點歌</h1><span id="group">竹韻口琴社 · 口琴 Live</span></div>
-  <div class="now" id="now"><span class="eq"><i></i><i></i><i></i></span><span id="nowTitle"></span></div>
-  <div class="quota">
-    <span>你還有</span><span class="dots" id="dots"></span><span id="quotaText">3 票</span>
-  </div>
+  <div class="brand"><img src="/static/logo.svg" alt=""><span id="group">竹韻口琴社</span> · 口琴 Live</div>
+  <svg class="sound" viewBox="0 0 176 80" aria-hidden="true">
+    <defs><linearGradient id="gold"><stop stop-color="#ffc94d" stop-opacity=".18"/><stop offset=".55" stop-color="#ffc94d"/><stop offset="1" stop-color="#ff8a3d" stop-opacity=".25"/></linearGradient></defs>
+    <path stroke="url(#gold)" stroke-width="5" stroke-linecap="round" d="M4 38v4 M12 34v12 M20 29v22 M28 36v8 M36 22v36 M44 12v56 M52 25v30 M60 32v16 M68 19v42 M76 6v68 M84 25v30 M92 36v8 M100 29v22 M108 15v50 M116 24v32 M124 35v10 M132 28v24 M140 21v38 M148 30v20 M156 37v6 M164 33v14 M172 38v4"/>
+  </svg>
+  <h1>掃碼點歌</h1>
+  <p id="hint">點歌名就投一票，可以重複投給同一首。</p>
 </header>
-<main id="list"><div class="empty">載入中…</div></main>
-<footer id="foot">點卡片就投一票 · 票數即時更新<br>票投給誰,學長姐就吹誰 🎵</footer>
-<div id="toast"></div>
-
+<div id="now" hidden><b>正在吹</b><span id="nowTitle"></span></div>
+<div class="tools">
+  <div id="offline" role="alert" hidden>連線中斷，請確認已連上攤位熱點。正在自動重連。<button id="retry">立即重試</button></div>
+  <div id="storageWarning" role="alert" hidden>目前只能看排行。請允許此網站儲存資料後重新整理，才能記住你的票數。</div>
+  <div class="quota">
+    <span id="dots" aria-hidden="true"></span><span id="quotaText" role="status">正在取得票數…</span>
+    <span id="round"></span>
+  </div>
+  <div class="controls">
+    <label class="search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+    <input type="search" id="search" placeholder="搜尋歌名" aria-label="搜尋歌名" autocomplete="off" disabled></label>
+  </div>
+</div>
+<main>
+  <h2>即時排行<span id="total"></span></h2>
+  <div id="list"><div class="empty">正在載入曲目…</div></div>
+</main>
+<div id="toast" role="status"></div>
 <script>
 (function(){
-  var MAX = 3;
-  var clientId = localStorage.getItem('encore.clientId');
-  if(!clientId){
-    clientId = 'c' + Math.random().toString(36).slice(2) + Date.now().toString(36);
-    localStorage.setItem('encore.clientId', clientId);
-  }
-  var roundId = parseInt(localStorage.getItem('encore.roundId')||'0',10);
-  var myVotes = {};
-  try{ myVotes = JSON.parse(localStorage.getItem('encore.myVotes')||'{}'); }catch(e){ myVotes = {}; }
-  var remaining = MAX, lastVotes = {}, inflight = false, firstPaint = true;
-
-  function usedCount(){ var n=0; for(var k in myVotes) n += myVotes[k]; return n; }
-
-  function resetIfNewRound(rid){
-    if(rid !== roundId){
-      roundId = rid; myVotes = {};
-      localStorage.setItem('encore.roundId', String(rid));
-      localStorage.setItem('encore.myVotes','{}');
+  'use strict';
+  const $ = id => document.getElementById(id);
+  let clientId = '';
+  try{
+    clientId = localStorage.getItem('encore.clientId');
+    if(!clientId){
+      const id = 'c' + crypto.getRandomValues(new Uint32Array(4)).join('-');
+      localStorage.setItem('encore.clientId', id);
+      clientId = id;
     }
+  } catch(e){
+    clientId = '';
+    $('storageWarning').hidden = false;
+    document.querySelector('.quota').hidden = true;
   }
 
+  let data, pending, polling = false, offline = false, timer;
   function toast(msg){
-    var t = document.getElementById('toast');
-    t.textContent = msg; t.classList.add('show');
-    clearTimeout(t._h); t._h = setTimeout(function(){ t.classList.remove('show'); }, 1800);
+    $('toast').textContent = msg;
+    clearTimeout(timer);
+    timer = setTimeout(() => $('toast').textContent = '', 2500);
   }
 
-  function renderQuota(){
-    var left = Math.max(0, Math.min(remaining, MAX - usedCount()));
-    var dots = '';
-    for(var i=0;i<MAX;i++) dots += '<span class="dot'+(i<left?'':' used')+'"></span>';
-    document.getElementById('dots').innerHTML = dots;
-    document.getElementById('quotaText').textContent = left>0 ? (left + ' 票') : '票用完了,謝謝你 🙌';
+  function setText(node, value){
+    if(node.textContent !== value) node.textContent = value;
   }
 
-  function renderNow(np){
-    var box = document.getElementById('now');
-    if(np && np.title){
-      document.getElementById('nowTitle').textContent = '正在吹 ▸ ' + np.title;
-      box.classList.add('on');
-    } else box.classList.remove('on');
-  }
-
-  function render(data){
-    resetIfNewRound(data.roundId);
-    remaining = (typeof data.remaining === 'number') ? data.remaining : remaining;
-    renderQuota(); renderNow(data.nowPlaying);
-
-    var songs = (data.songs||[]).slice().sort(function(a,b){
-      return (b.votes-a.votes) || a.title.localeCompare(b.title,'zh-Hant');
-    });
-    var list = document.getElementById('list');
-    if(!songs.length){
-      list.innerHTML = '<div class="empty">曲庫還沒上架<br>等社長把歌丟進去就會出現 🎵</div>';
+  function render(){
+    $('offline').hidden = !offline;
+    if(!data){
+      if(offline) $('list').textContent = '等連線恢復後，曲目會自動出現。';
       return;
     }
-    var left = Math.max(0, Math.min(remaining, MAX - usedCount()));
-    var html = '';
-    for(var i=0;i<songs.length;i++){
-      var s = songs[i];
-      var mine = myVotes[s.id] ? '<small>你投過 ' + myVotes[s.id] + ' 票</small>' : '';
-      html += '<button class="song'+(myVotes[s.id]?' voted':'')+'" data-id="'+s.id+'"'+(left<=0?' disabled':'')+'>'
-        + '<span class="rank'+(i<3?' top':'')+'">'+(i+1)+'</span>'
-        + '<span class="t">'+esc(s.title)+mine+'</span>'
-        + '<span class="v" data-v="'+s.id+'"><b>'+s.votes+'</b><span>票</span></span>'
-        + '</button>';
-    }
-    list.innerHTML = html;
-
-    // 票數跳動動畫(第一次繪製不跳)
-    if(!firstPaint){
-      for(var j=0;j<songs.length;j++){
-        var sg = songs[j];
-        if(lastVotes[sg.id] !== undefined && sg.votes > lastVotes[sg.id]){
-          var el = list.querySelector('[data-v="'+sg.id+'"]');
-          if(el){ el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
-        }
+    const {roundId, remaining, maxVotes, nowPlaying, songs, myVotes} = data;
+    const left = remaining > 0 && !!clientId;
+    setText($('group'), data.group);
+    setText($('round'), '第 ' + roundId + ' 輪');
+    setText($('quotaText'), left ? '還有 ' + remaining + ' / ' + maxVotes + ' 票' : '本輪已投完，等下一輪');
+    setText($('hint'), !clientId ? '你可以搜尋歌名、查看即時票數。' :
+      left ? '點歌名就投一票，可以重複投給同一首。' : '謝謝點歌！新一輪開始時會自動補票。');
+    $('dots').innerHTML = '<i></i>'.repeat(remaining) + '<i class="used"></i>'.repeat(maxVotes - remaining);
+    $('now').hidden = !nowPlaying;
+    setText($('nowTitle'), nowPlaying ? nowPlaying.title : '');
+    $('search').disabled = !songs.length;
+    const query = $('search').value.trim().toLowerCase();
+    const list = $('list');
+    list.classList.toggle('closed', !left);
+    const focus = document.activeElement;
+    const buttons = new Map(Array.from(list.querySelectorAll('button.song'), b => [b.dataset.id,b]));
+    let shown = 0;
+    songs.forEach((s, i) => {
+      if(!s.title.toLowerCase().includes(query)) return;
+      let btn = buttons.get(s.id);
+      if(!btn){
+        btn = document.createElement('button');
+        btn.dataset.id = s.id;
+        btn.innerHTML = '<span class="rank"></span><span class="t"><span></span><small></small></span>'
+          + '<span class="v"><b></b>票</span><span class="add" aria-hidden="true">+</span>';
       }
+      const mine = myVotes[s.id] || 0;
+      btn.className = 'song' + (mine ? ' voted' : '') + (i<3 ? ' top' : '') + (!i && s.votes ? ' lead' : '');
+      const disabled = !left || offline || !!pending;
+      btn.setAttribute('aria-disabled', disabled);
+      setText(btn.querySelector('.rank'), String(i + 1).padStart(2,'0'));
+      setText(btn.querySelector('.t span'),s.title);
+      const detail = btn.querySelector('small');
+      const notes = [];
+      if(pending === s.id) notes.push('送出中…');
+      if(mine) notes.push('你投了 ' + mine + ' 票');
+      if(!s.playable) notes.push('待補檔');
+      detail.hidden = !notes.length;
+      detail.className = mine ? 'mine' : '';
+      setText(detail,notes.join(' · '));
+      const votes = btn.querySelector('b');
+      if(votes.textContent && Number(votes.textContent) < s.votes) btn.querySelector('.v').classList.add('bump');
+      setText(votes,String(s.votes));
+      btn.setAttribute('aria-label', [s.title,'第 ' + (i+1) + ' 名',s.votes + ' 票', ...notes, disabled ? '' : '投一票'].join(' '));
+      if(list.children[shown] !== btn) list.insertBefore(btn, list.children[shown] || null);
+      shown++;
+    });
+    setText($('total'), query ? shown + ' / ' + songs.length + ' 首' : songs.length + ' 首');
+    if(!shown){
+      const kind = songs.length ? 'miss' : 'empty';
+      if(list.firstElementChild?.dataset.kind !== kind){
+        list.innerHTML = songs.length
+          ? '<div class="empty" data-kind="miss">找不到符合的歌曲<p>試試更短的關鍵字。</p><button id="clear">清除搜尋</button></div>'
+          : '<div class="empty" data-kind="empty">曲庫準備中<p>有新歌時會自動出現在這裡。</p></div>';
+      }
+    } else {
+      while(list.children.length > shown) list.lastElementChild.remove();
+      if(focus.isConnected && focus !== document.activeElement) focus.focus({preventScroll:true});
     }
-    firstPaint = false;
-    lastVotes = {};
-    songs.forEach(function(s){ lastVotes[s.id] = s.votes; });
   }
 
-  function esc(s){ return String(s).replace(/[&<>"]/g, function(c){
-    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+  async function request(url, options){
+    const controller = new AbortController();
+    const deadline = setTimeout(() => controller.abort(), 8000);
+    try{
+      const res = await fetch(url,{cache:'no-store', signal:controller.signal,...options});
+      if(res.status >= 500) throw Error('server');
+      return await res.json();
+    } finally { clearTimeout(deadline); }
+  }
 
-  document.getElementById('list').addEventListener('click', function(e){
-    var btn = e.target.closest('.song');
-    if(!btn || btn.disabled || inflight) return;
-    var id = btn.getAttribute('data-id');
-    var title = btn.querySelector('.t').childNodes[0].nodeValue;
-    if(Math.max(0, Math.min(remaining, MAX-usedCount())) <= 0){ toast('你的 3 票已經用完了'); return; }
+  async function poll(){
+    if(polling || pending) return;
+    polling = true;
+    const previous = data;
+    try{
+      const next = await request('/api/votes?clientId=' + encodeURIComponent(clientId));
+      if(pending || data !== previous) return;
+      if(data && next.roundId !== data.roundId) toast('新一輪開始，可以點歌囉！');
+      next.songs.sort((a,b) => b.votes-a.votes || a.title.localeCompare(b.title,'zh-Hant'));
+      data = next;
+      offline = false;
+    } catch(e){
+      if(!pending && data === previous) offline = true;
+    } finally { polling = false; }
+    render();
+  }
 
-    inflight = true;
-    // 樂觀更新,手感不卡
-    var vb = btn.querySelector('.v b');
-    if(vb) vb.textContent = String(parseInt(vb.textContent,10)+1);
-    var vwrap = btn.querySelector('.v');
-    if(vwrap){ vwrap.classList.remove('bump'); void vwrap.offsetWidth; vwrap.classList.add('bump'); }
-
-    fetch('/api/vote', {
-      method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({ songId:id, clientId:clientId })
-    }).then(function(r){ return r.json(); }).then(function(res){
-      inflight = false;
-      if(res.ok){
-        myVotes[id] = (myVotes[id]||0)+1;
-        localStorage.setItem('encore.myVotes', JSON.stringify(myVotes));
-        remaining = res.remaining;
-        toast('投給《' + title.trim() + '》了!');
-        renderQuota(); poll();
-      } else {
-        remaining = 0;
-        toast(res.reason === 'limit' ? '你的 3 票已經用完了' : (res.error || '投票失敗'));
-        poll();
-      }
-    }).catch(function(){ inflight = false; toast('連線失敗,再試一次'); poll(); });
-  });
-
-  var fails = 0;
-  function poll(){
-    fetch('/api/votes?clientId=' + encodeURIComponent(clientId), {cache:'no-store'})
-      .then(function(r){ return r.json(); })
-      .then(function(d){
-        fails = 0; document.getElementById('offline').classList.remove('on');
-        render(d);
-      })
-      .catch(function(){
-        if(++fails >= 2) document.getElementById('offline').classList.add('on');
+  $('list').addEventListener('animationend', e => e.target.classList.remove('bump'));
+  $('list').addEventListener('click', async e => {
+    if(e.target.id === 'clear'){
+      $('search').value = '';
+      $('search').focus();
+      render();
+      return;
+    }
+    const btn = e.target.closest('.song');
+    if(!btn || !clientId || pending || offline || !data.remaining) return;
+    const songId = btn.dataset.id;
+    const title = btn.querySelector('.t span').textContent;
+    pending = songId;
+    render();
+    try{
+      const res = await request('/api/vote', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({songId,clientId})
       });
-  }
+      if(res.ok){
+        const myVotes = res.roundId === data.roundId ? {...data.myVotes} : {};
+        myVotes[songId] = (myVotes[songId] || 0) + 1;
+        data = {...data, myVotes, remaining:res.remaining, roundId:res.roundId};
+        data.songs.find(s => s.id === songId).votes = res.votes;
+        toast('已投給《' + title + '》');
+      } else if(res.reason === 'limit'){
+        data = {...data,remaining:0};
+        toast('本輪的票已投完');
+      } else toast(res.error || '投票失敗，請再試一次');
+    } catch(err){
+      offline = true;
+      toast('未確認投票結果，連線恢復後請核對票數');
+    } finally {
+      pending = null;
+      render();
+      poll();
+    }
+  });
+  $('search').addEventListener('input',render);
+  $('retry').addEventListener('click',poll);
+  window.addEventListener('online',poll);
+  document.addEventListener('visibilitychange',() => { if(!document.hidden) poll(); });
   poll();
-  setInterval(poll, 2000);
-  document.addEventListener('visibilitychange', function(){ if(!document.hidden) poll(); });
+  setInterval(poll,2000);
 })();
 </script>
 </body>

@@ -148,6 +148,8 @@ app.get('/api/votes', (req, res) => {
   res.json({
     roundId: store.roundId,
     maxVotes: MAX_VOTES_PER_CLIENT,
+    group: GROUP_NAME,
+    myVotes: clientId ? store.clientVotes.get(clientId) || {} : {},
     remaining: clientId ? store.remaining(clientId) : MAX_VOTES_PER_CLIENT,
     songs: songs.map((s) => ({ id: s.id, title: s.title, votes: s.votes, playable: s.playable })),
     nowPlaying,
