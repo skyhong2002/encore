@@ -316,7 +316,7 @@
       const disabled = !left || offline || !!pending;
       btn.setAttribute('aria-disabled', disabled);
       setText(btn.querySelector('.rank'), String(rank).padStart(2,'0'));
-      setText(btn.querySelector('.add'), pending===s.id ? '…' : offline ? '暫停' : pending ? '稍候' : $('checkFirst').checked ? '投票' : '+1');
+      setText(btn.querySelector('.add'), pending===s.id ? '…' : offline ? '離線' : pending ? '稍候' : $('checkFirst').checked ? '投票' : '+1');
       setText(btn.querySelector('.t span'),s.title);
       const detail = btn.querySelector('small');
       const notes = [];

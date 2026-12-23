@@ -96,13 +96,13 @@
   }
 
   #rankBig li.long .ti{display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; white-space:normal;
-    font-size:.86em; overflow-wrap:anywhere; line-height:1.18}
-  #rankBig li.long{column-gap:.48em}
+    font-size:.86em; overflow-wrap:anywhere; line-height:1.18; text-wrap:balance}
+  #rankBig:has(.long) li{column-gap:.48em}
   #rankBig:has(.long){gap:.52vmin}
   #rankBig:has(.long) li{padding-block:.23em}
   @media(max-width:480px),(max-height:480px){
     #rankBig:has(.long) li{padding-block:.16em}
-    #rankBig li.long{column-gap:.3em}
+    #rankBig:has(.long) li{column-gap:.3em}
   }
   @media(max-height:400px) and (orientation:landscape){
     #standby{padding-block:2vh}
