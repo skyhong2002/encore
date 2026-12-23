@@ -238,6 +238,9 @@
   #countTitle:empty{display:none}
   #countTitle{font-weight:800; font-size:clamp(18px,4.5vmin,76px); text-align:center; max-width:90%; overflow-wrap:anywhere;
     display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden}
+  body.disconnected ol.rank li.lead{background:#ffffff09; border-color:transparent}
+  body.disconnected ol.rank :is(.vt,.n,.unplayed){color:#9baac2}
+  body.disconnected ol.rank .ti{color:#bfcae0}
   body.disconnected :is(#scope,#ridSmall){color:#ffaba5}
   body:is(.disconnected,.empty) .qrcard{position:relative; background:#161f31; box-shadow:0 0 0 3px #52617b}
   body:is(.disconnected,.empty) .qrcard img{opacity:.12}
