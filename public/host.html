@@ -169,6 +169,7 @@
   #openingCheck{list-style:none; padding:0; margin:10px 0; border-block:1px solid var(--line2)}
   #openingCheck li{display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:10px; padding:9px 0; font-size:15px}
   #openingCheck b{font-size:14px; font-weight:600; color:var(--accent); overflow-wrap:anywhere}
+  #openingCheck button[data-action=volume]{background:var(--gold); color:var(--accent-ink); font-weight:800}
   #openingCheck .ready{color:var(--green)}
   #markOption{display:flex; align-items:center; gap:10px; min-height:48px; padding:8px 12px; background:var(--panel2); border-radius:10px; overflow-wrap:anywhere}
   #askMark{width:20px; height:20px; flex:none; margin:0; accent-color:var(--accent)}
@@ -694,7 +695,7 @@
   <ul id="openingCheck">
     <li>看板<b id="checkScreen"></b><button type="button" data-fix="screen" data-issue="看板未連線">開啟看板 ↗</button></li>
     <li>Wi-Fi<b id="checkWifi"></b><button type="button" data-fix="wifi" data-issue="尚未公告網路">設定 Wi-Fi</button></li>
-    <li>導唱<b id="checkAudio"></b><button type="button" data-fix="audio" data-issue="確認導唱輸出">選耳機</button></li>
+    <li>音訊<b id="checkAudio"></b><button type="button" data-fix="audio" data-issue="確認導唱輸出">選耳機</button></li>
   </ul>
   <p id="routeInfo" hidden>將看板視窗拖到外接螢幕，按 F 切換全螢幕。</p>
   <p id="routeSong"></p>
@@ -1331,17 +1332,20 @@
       if(phase === 'countdown' || phase === 'loading'){ stopAll(); return; }
     }
     if(!confirmed && !cur && lastStop && song.id === lastStop.id) resume = lastStop;
+    var silentBacking = !$('volA').valueAsNumber;
     var risk = !routeAccepted && sharedOutput() && !muted() && audB.volume && (song.hasVideo || song.hasVocal);
     if(song.playable && (risk || !checkedOpening)){
       $('openingCheck').hidden = checkedOpening;
       setText($('routeTitle'), checkedOpening ? '伴奏與導唱共用輸出' : '開演前確認');
       renderOpeningCheck();
-      $('routeSong').textContent = '「'+song.title+'」'+(!song.hasInst ? '會播放含人聲的 MV 原聲，導唱靜音後仍可能有人聲。'
+      $('routeSong').textContent = '「'+song.title+'」'+(silentBacking
+        ? '的伴奏音量為零。'+(risk ? '導唱仍可能從音響播出。' : '開吹前請調高伴奏音量。')
+        : !song.hasInst ? '會播放含人聲的 MV 原聲，導唱靜音後仍可能有人聲。'
         : risk ? '的導唱可能從音響播出。' : '準備就緒後即可開吹。');
       $('startMuted').hidden = !risk;
       $('routeDevices').hidden = !checkedOpening;
-      setText($('startShared'),risk ? '仍用同一輸出' : '繼續開吹');
-      $('startShared').classList.toggle('pri',!risk);
+      setText($('startShared'), risk ? '仍用同一輸出' : silentBacking ? '仍以零音量開吹' : '繼續開吹');
+      $('startShared').classList.toggle('pri', !risk && !silentBacking);
       $('routeDialog').showModal();
       $('routeTitle').focus();
       $('startMuted').onclick = function(){
@@ -1597,7 +1601,11 @@
     $('volBv').textContent = $('volB').value;
     renderDevStatus();
   }
-  $('volA').addEventListener('input', function(){ applyVols(); save('host.volA', this.value); });
+  $('volA').addEventListener('input', function(){
+    if(!this.valueAsNumber) clearSoundCheck();
+    applyVols();
+    save('host.volA', this.value);
+  });
   $('volB').addEventListener('input', function(){ applyVols(); save('host.volB', this.value); });
   function toggleMute(silent){
     if(muted() && sharedOutput()){
