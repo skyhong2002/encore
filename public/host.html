@@ -1919,9 +1919,12 @@
       return;
     }
     if($('empty')) $('empty').remove();
-    if(selId===null || !list.some(function(s){return s.id===selId;})) selId = list[0].id;
-    setText($('searchHint'), (lastStop && lastStop.id===selId ? 'Enter 繼續「' : 'Enter 播放「')+list.find(function(s){return s.id===selId;}).title+'」'+(cur?'，改播前會確認':''));
     var next = {}, leader = nextSong();
+    // 只在沒有選曲時採用推薦，票數變化不會替演奏者換歌。
+    if(!list.some(function(s){ return s.id === selId; })){
+      selId = (!q && leader ? leader : list[0]).id;
+    }
+    setText($('searchHint'), (lastStop && lastStop.id===selId ? 'Enter 繼續「' : 'Enter 播放「')+list.find(function(s){return s.id===selId;}).title+'」'+(cur?'，改播前會確認':''));
     list.forEach(function(s, i){
       var li = next[s.id] = rows[s.id] || makeRow(s.id);
       fillRow(li, s, leader === s && !!s.votes);
