@@ -233,14 +233,13 @@
   #countTitle:empty{display:none}
   #countTitle{font-weight:800; font-size:clamp(18px,4.5vmin,76px); text-align:center; max-width:90%; overflow-wrap:anywhere;
     display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden}
-  body.disconnected :is(#scope,#ridSmall,#ridBig,#phase,.playingMark){color:#ffaba5}
+  body.disconnected :is(#scope,#ridSmall){color:#ffaba5}
   body:is(.disconnected,.empty) .qrcard{position:relative; background:#161f31; box-shadow:0 0 0 3px #52617b}
   body:is(.disconnected,.empty) .qrcard img{opacity:.12}
   body:is(.disconnected,.empty) .qrcard::after{content:'準備中'; position:absolute; inset:0; display:grid; place-items:center;
     font-size:1.35em; line-height:1.2; font-weight:800; color:#ffe09a}
   body.disconnected .qrcard::after{content:'連線中斷'; color:#ffb7af}
   body:is(.disconnected,.empty) :is(.network,.sub){display:none}
-  body.disconnected #stage .playingMark{color:#ffaba5}
   #count b{font-size:min(32vh,30vw); font-weight:900; line-height:1;
     background:linear-gradient(180deg,#fff,var(--accent)); -webkit-background-clip:text;
     background-clip:text; -webkit-text-fill-color:transparent;
@@ -506,15 +505,10 @@
     es.onerror = function(){
       document.body.classList.add('disconnected');
       connection.hidden = !!qrHint.dataset.ready;
+      // 連線中斷只影響資料更新，保留最後一次收到的曲名和演奏狀態。
       document.getElementById('scope').textContent = '排行暫停更新';
-      if(currentSong){
-        phase.textContent = '連線中斷 · 正在重連';
-        stage.classList.add('paused');
-        var mark = document.querySelector('.playingMark');
-        if(mark) mark.textContent = '同步中斷';
-      }
-      document.getElementById('ridBig').textContent = '斷線 · 重連中';
-      qrHint.textContent = document.querySelector('.ov-qr span').textContent = '連線恢復後再點歌';
+      document.getElementById('ridBig').textContent = '正在重連';
+      qrHint.textContent = document.querySelector('.ov-qr span').textContent = '恢復後再點歌';
       document.getElementById('ridSmall').textContent = '排行暫停更新 · 重連中';
     };
   }

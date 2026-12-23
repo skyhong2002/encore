@@ -109,13 +109,17 @@
   .add{display:grid; place-items:center; min-width:48px; height:36px; border-radius:10px; background:#332c20;
     border:1px solid #755929; color:var(--accent); font:700 15px/1 system-ui}
   .song .live{color:#77e4ac}
-  [aria-disabled=true] .add{opacity:.35}
+  .song[aria-disabled=true] .add{color:#b8c7df; border-color:#485671; background:#20293d}
+  .song[aria-disabled=true]:not(.sending) .add{font-size:14px}
+  #total{max-width:42%; text-align:right; line-height:1.35}
+  #total[data-state]::before{content:attr(data-state); color:#c4d6f4; margin-right:8px}
+  @media(max-width:480px){#total[data-state]::before{display:block; margin-right:0}}
   .closed .add{display:none}
   .empty{padding:32px 16px; border:1px dashed #52617b; border-radius:14px; text-align:center; line-height:1.8}
   .empty p{margin:4px auto 12px}
   #receipt{font-size:14px; margin:0 14px 10px; line-height:1.5; overflow-wrap:anywhere; color:#ffe09a}
   #receipt:empty,.tools:not(:has(> :not([hidden],#receipt),#receipt:not(:empty))){display:none}
-  body:has(#offline:not([hidden])) .song{opacity:.72; cursor:default}
+  body:has(#offline:not([hidden])) .song{border-color:#38465f; background:#151d2d}
   @media(max-width:600px){
     header{padding:12px 0 8px; display:grid; grid-template-columns:auto 1fr; column-gap:10px; align-items:center}
     .brand{font-size:14px; gap:6px}
@@ -134,7 +138,7 @@
     .song{font-size:17px; min-height:62px; padding-block:9px}
     .add{min-width:44px; height:34px; font-size:14px}
   }
-  @media(max-width:359px){#guard{font-size:13px}.controls{padding-inline:8px;gap:4px}.search{min-width:110px}}
+  @media(max-width:359px){body:has(#now:not([hidden])) #dots{display:none} #browse button{padding-inline:3px} #guard{font-size:13px}.controls{padding-inline:8px;gap:4px}.search{min-width:110px}}
   @media(max-height:560px){.tools{position:static}.song{scroll-margin-top:10px}}
   @media(prefers-reduced-motion:no-preference){
     .bump{animation:bump .45s ease}
@@ -173,7 +177,7 @@
 </div>
 <main>
   <div id="browse" role="group" aria-label="顯示曲目" hidden>
-    <button id="listHeading" data-list="all" aria-pressed="true">即時排行</button>
+    <button id="listHeading" data-list="all" aria-pressed="true">全部歌曲</button>
     <button data-list="next" aria-pressed="false" title="還沒演奏、也不缺檔的歌">待演奏</button>
     <button id="mine" data-list="mine" aria-pressed="false">我的票</button>
     <span id="total" role="status"></span>
@@ -257,7 +261,8 @@
     const left = remaining > 0 && !!clientId;
     setText($('group'), data.group);
     setText($('round'), '第 ' + roundId + ' 輪');
-    setText($('quotaText'), checkVote ? '餘票待確認' : left ? '還有 ' + remaining + ' / ' + maxVotes + ' 票' : '本輪已投完，等下一輪');
+    const rule = nowPlaying && !offline && !pending ? ' · 可重投同曲' : '';
+    setText($('quotaText'), checkVote ? '餘票待確認' : left ? '還有 ' + remaining + ' / ' + maxVotes + ' 票' + rule : '本輪已投完，等下一輪');
     let hint = $('checkFirst').checked ? '點歌名後確認投票，可以重複投給同一首。' : '點歌名就投一票，可以重複投給同一首。';
     if(offline) hint = '連線恢復後會自動更新票數。';
     else if(!songs.length) hint = '有歌可點時，清單會自動更新。';
@@ -311,7 +316,7 @@
       const disabled = !left || offline || !!pending;
       btn.setAttribute('aria-disabled', disabled);
       setText(btn.querySelector('.rank'), String(rank).padStart(2,'0'));
-      setText(btn.querySelector('.add'), pending===s.id ? '…' : $('checkFirst').checked ? '投票' : '+1');
+      setText(btn.querySelector('.add'), pending===s.id ? '…' : offline ? '暫停' : pending ? '稍候' : $('checkFirst').checked ? '投票' : '+1');
       setText(btn.querySelector('.t span'),s.title);
       const detail = btn.querySelector('small');
       const notes = [];
@@ -327,12 +332,12 @@
       const votes = btn.querySelector('b');
       if(votes.textContent && Number(votes.textContent) < s.votes) btn.querySelector('.v').classList.add('bump');
       setText(votes,String(s.votes));
-      btn.setAttribute('aria-label', [s.title,'第 ' + rank + ' 名',s.votes + ' 票', ...notes, disabled ? '' : $('checkFirst').checked ? '確認投票' : '投一票'].join(' '));
+      btn.setAttribute('aria-label', [s.title,'第 ' + rank + ' 名',s.votes + ' 票', ...notes, offline ? '暫停投票' : disabled ? '' : $('checkFirst').checked ? '確認投票' : '投一票'].join(' '));
       if(list.children[shown] !== btn) list.insertBefore(btn, list.children[shown] || null);
       shown++;
     });
-    if(offline) setText($('listHeading'), '排行暫停更新');
-    else setText($('listHeading'), locked ? '順序已固定' : '即時排行');
+    if(offline || locked) $('total').dataset.state = offline ? '暫停更新' : '順序已固定';
+    else delete $('total').dataset.state;
     setText($('total'), query || filter !== 'all' ? shown + ' / ' + songs.length + ' 首' : songs.length + ' 首');
     if(!shown){
       const kind = !songs.length ? 'empty' : query ? 'miss' : filter;
