@@ -46,14 +46,17 @@
   #guard input,#skipLabel input{accent-color:var(--accent); width:19px; height:19px; margin:0}
   #guard[hidden],#skipLabel[hidden],.controls[hidden],.quota[hidden]{display:none}
   #options,.settings button{background:#161e30; border:1px solid #455471; border-radius:10px; min-height:46px; padding:0 14px; font-size:15px}
+  #options small{display:block; font-size:12px; color:#ffdb88}
+  #options small[hidden]{display:none}
   #options[aria-expanded=true],#options.changed{color:var(--accent); border-color:#80622a}
   .settings:not([hidden]){display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin:10px 12px 0}
   #skipLabel{margin-top:8px}
-  #toast{flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:#91eaba}
+  #toast{flex:1; min-width:0; overflow-wrap:anywhere; line-height:1.45; color:#91eaba}
   #toast:empty,.quota:has(#toast:not(:empty)) :is(#dots,#round){display:none!important}
   #voteDialog{background:var(--card); color:var(--ink); border:1px solid #846932; padding:22px;
     width:min(410px,90vw); border-radius:18px; overflow-wrap:anywhere}
   #voteDialog::backdrop{background:#05080fce}
+  #voteTitle:focus{outline:none}
   #voteDialog h2{margin-top:0; font-size:21px}
   #voteDialog form{display:flex; gap:10px; margin-top:18px}
   #voteDialog button{flex:1; background:#222d42; border:1px solid #485977; border-radius:12px; min-height:48px; font-weight:700}
@@ -151,7 +154,7 @@
   <div class="controls">
     <label class="search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
     <input type="search" id="search" placeholder="搜尋歌名" aria-label="搜尋歌名" autocomplete="off" disabled></label>
-    <button type="button" id="options" aria-expanded="false" aria-controls="settings">選項</button>
+    <button type="button" id="options" aria-expanded="false" aria-controls="settings">選項<small id="quick" hidden>一鍵投票</small></button>
   </div>
   <div class="settings" id="settings" hidden>
     <label id="guard" hidden><input id="checkFirst" type="checkbox" checked autocomplete="off">投票前確認</label>
@@ -163,10 +166,10 @@
   <div id="list"><div class="empty">正在載入曲目…</div></div>
 </main>
 <dialog id="voteDialog" aria-labelledby="voteTitle" aria-describedby="voteSummary">
-  <h2 id="voteTitle"></h2>
+  <h2 id="voteTitle" tabindex="-1" autofocus></h2>
   <p id="voteSummary"></p>
   <label id="skipLabel"><input id="skip" type="checkbox">這輪不再詢問，點歌直接投票</label>
-  <form method="dialog"><button value="cancel" autofocus>取消</button><button id="castVote" value="vote">投一票</button></form>
+  <form method="dialog"><button value="cancel">取消</button><button id="castVote" value="vote">投一票</button></form>
 </dialog>
 
 <script src="/static/ranking.js"></script>
@@ -194,7 +197,7 @@
     $('toast').textContent = msg;
     $('toast').title = msg;
     clearTimeout(timer);
-    timer = setTimeout(() => $('toast').textContent = '', 2500);
+    timer = setTimeout(() => $('toast').textContent = '', 3500);
   }
 
   function setText(node, value){
@@ -208,7 +211,7 @@
     document.querySelector('main h2').hidden = empty;
     if(empty) showOptions(false);
     const direct = !$('checkFirst').checked && data?.remaining && clientId;
-    setText($('options'),direct ? '一鍵投票 ▾' : '選項');
+    $('quick').hidden = !direct;
     $('options').classList.toggle('changed', !!direct || locked);
     $('offline').hidden = !offline;
     if(!data){

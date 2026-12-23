@@ -1,5 +1,6 @@
 'use strict';
 const fs = require('fs');
+const { randomUUID } = require('node:crypto');
 const path = require('path');
 const { compareSongs } = require('../public/ranking');
 
@@ -12,6 +13,7 @@ class Store {
     this.clientVotes = new Map();  // clientId -> { songId: n }
     this.manualTitles = [];
     this.played = new Set();
+    this.playedMarks = new Map();
     this.roundId = 1;
     this.dirty = false;
     this.load();
@@ -73,10 +75,32 @@ class Store {
     return Math.max(0, MAX_VOTES_PER_CLIENT - total);
   }
 
+  // 只有本次執行新增的紀錄可由原控台復原。重播到曲終後，舊的復原按鈕失效。
+  markPlayed(songId, { finished = false } = {}) {
+    if (this.played.has(songId)) {
+      if (finished) this.playedMarks.delete(songId);
+      return;
+    }
+    const markId = randomUUID();
+    this.played.add(songId);
+    this.playedMarks.set(songId, markId);
+    this.dirty = true;
+    return markId;
+  }
+
+  undoPlayed(songId, roundId, markId) {
+    if (roundId !== this.roundId || !markId || this.playedMarks.get(songId) !== markId) return false;
+    this.playedMarks.delete(songId);
+    this.played.delete(songId);
+    this.dirty = true;
+    return true;
+  }
+
   resetRound() {
     this.votes.clear();
     this.clientVotes.clear();
     this.played.clear();
+    this.playedMarks.clear();
     this.roundId += 1;
     this.dirty = true;
     this.flush(true);
