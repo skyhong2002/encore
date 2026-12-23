@@ -74,7 +74,19 @@
   #routeBar span{min-width:0}
   @media(max-width:859px){#routeBar span{flex:1}}
   #routeBar button{font-size:14px; padding:5px 10px; min-height:36px}
-  #routeBar.safe{color:var(--green)}
+  #volBState{color:#ccdaed; font-weight:700}
+  #guideLevel.silent input{accent-color:#92a2bb; filter:grayscale(1)}
+  #guideLevel.silent .val{color:var(--dim)}
+  #guideLevel.silent label{color:#d0dbed}
+  #markHelp{display:block; color:var(--dim); font-weight:400; margin-top:5px; line-height:1.55}
+  #wifiEdit[aria-expanded=true],#wifi:has(.missing) #wifiEdit,#screenControls:not(:has(.connected)) #openScreen{display:none}
+  #side:has(#wifiForm:not([hidden])) #setupTasks [data-fix=wifi]{display:none}
+  #side:has(#wifiForm:not([hidden])) #tasksCount{display:none}
+  #side:has(#wifiForm:not([hidden])) #setupTasks:has([data-fix=screen][hidden]):has([data-fix=audio][hidden]){display:none}
+  @media(min-width:860px) and (min-height:520px){
+    #deck #routeBar{display:none}
+  }
+  body[data-view=setup] #deck #routeBar{display:none}
   #searchHint{display:none; color:var(--dim); font-size:13px}
   #searchBox:focus-within #searchHint{display:block; position:absolute; left:0; top:100%; z-index:1;
     border:1px solid #52617b; background:#131927; padding:6px 10px; border-radius:8px; width:max-content; max-width:100%}
@@ -126,7 +138,7 @@
   .votes{flex:0 0 46px; text-align:center; font-size:12px; color:var(--dim); font-variant-numeric:tabular-nums; line-height:1.2}
   .votes b{display:block; font-size:20px; color:var(--ink)}
   .ti{flex:1; min-width:0; font-size:17px; font-weight:650; line-height:1.35; overflow-wrap:anywhere}
-  .ti small{display:block; font-size:13px; font-weight:600; color:var(--dim)}
+  .ti small{display:block; font-size:14px; font-weight:600; color:var(--dim)}
   .playing .ti small{color:var(--green)}
   .lead .ti small{color:var(--accent)}
   .row.done:not(.sel){background:#101521; border-color:#222b3c}
@@ -147,8 +159,7 @@
   #markPlayed{color:var(--accent); border-color:#80622a; font-weight:700}
   #afterSong.stopped #afterLabel{color:var(--ink)}
   #deck:has(#netBar:not([hidden])) :is(#deckErr,#afterSong,#deckNote,#routeBar),
-  #deck:has(#deckErr:not([hidden])) :is(#afterSong,#deckNote,#routeBar),
-  #deck:has(#afterSong:not([hidden]),#deckNote:not([hidden])) #routeBar:not(.lost){display:none}
+  #deck:has(#deckErr:not([hidden])) :is(#afterSong,#deckNote,#routeBar){display:none}
   #deck:has(#afterSong:not([hidden])) #deckNote{display:none}
   #playBtn:disabled{background:#232c41; color:var(--dim); cursor:default}
   #openingCheck{list-style:none; padding:0; margin:10px 0; border-block:1px solid var(--line2)}
@@ -160,6 +171,9 @@
   #openingCheck button{padding-inline:10px; min-width:104px; color:var(--ink); font-size:14px}
   #setupTasks{display:none}
   #tasksCount{color:var(--ink); font-size:14px}
+  #setupTasks.ready h2{margin:0}
+  #setupTasks.ready #tasksCount{color:var(--green)}
+  #side #setupTasks.ready .btnRow{display:none}
   #setupTasks .btnRow{display:grid; grid-template-columns:repeat(3,1fr); gap:6px}
   #setupTasks button{font-size:14px; padding-inline:6px}
   #audioTitle{display:flex; justify-content:space-between; align-items:center; gap:6px; font-size:15px; font-weight:700; margin-bottom:8px}
@@ -171,11 +185,14 @@
   .row.failed .ti small{color:var(--red)}
   #afterUndo{color:var(--blue)}
   #rateBadge{font-size:13px; color:var(--blue); white-space:nowrap}
-  #transport #routeMute{display:flex; flex-direction:column; padding:0 10px; gap:1px; line-height:1.3; min-width:88px; font-size:14px}
-  #routeMute small{font-size:12px; font-weight:600; color:var(--dim)}
+  #transport #routeMute{display:flex; flex-direction:column; padding:0 10px; gap:1px; line-height:1.3; min-width:110px; font-size:15px}
+  #routeMute small{font-size:15px; font-weight:600; color:var(--dim)}
   #transport #routeMute.risk{background:#49222d; border-color:#bd5960; color:#fff}
   #routeMute.risk small{color:#ffb9b1}
-  #transport #routeMute[aria-pressed=true]{color:#a7e7c4; background:#132f2d; border-color:#3b715d}
+  #transport #routeMute.caution{border-color:#95713a; color:#ffda87; background:#2b241c}
+  #routeMute.caution small{color:#ffda87}
+  #transport #routeMute.quiet{color:#d4e2f7; background:#1c2638; border-color:#4c6182}
+  #routeMute.quiet small{color:#b9cce8}
   #routeInfo{margin:4px 0 14px; font-size:14px}
   #routeDialog #startShared:not(.pri){color:#ffc2b6}
   @media(min-width:860px) and (min-height:520px){
@@ -198,7 +215,11 @@
     #audioTitle button{display:none}
   }
   @media(max-width:599px){
-    #transport #routeMute{flex:0 0 74px; min-width:0; font-size:13px; padding:0}
+    #transport #routeMute{flex:0 0 80px; min-width:0; font-size:14px; padding:0}
+    #routeMute small{font-size:14px}
+    .row:has(.undo:not([hidden])){display:grid; grid-template-columns:1fr auto; gap:0 6px; padding-bottom:6px}
+    .row:has(.undo:not([hidden])) .pick{grid-column:1/-1}
+    .row .undo{justify-self:end; width:auto}
     #deck #transport{gap:5px}
     #deck #transport #playBtn{min-width:74px}
     #deck #transport :is(#backBtn,#fwdBtn,#stopBtn){min-width:42px}
@@ -250,7 +271,7 @@
   #deck[data-phase=idle] #playBtn:disabled #playTxt{display:none}
   #deckInfo{flex:1; min-width:0}
   #deckTitle{display:flex; align-items:baseline; gap:12px; min-width:0}
-  .np{font-size:13px; color:var(--accent); font-weight:700; white-space:nowrap}
+  .np{font-size:16px; color:var(--accent); font-weight:700; white-space:nowrap}
   [data-phase=idle] .np{color:var(--dim)}
   #deckSong{font-size:20px; line-height:1.3; min-width:0; flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
   #abState{font-size:13px; color:var(--blue); white-space:nowrap; font-variant-numeric:tabular-nums}
@@ -286,7 +307,7 @@
   .vgroup.btns{flex:0 1 auto}
   .step{display:inline-flex}
   .vgroup button.on,#countChip.on{background:#3a2a08; border-color:var(--accent); color:var(--accent)}
-  .vgroup #muteB.on{background:#132f2d; border-color:#3b715d; color:#a7e7c4}
+  .vgroup #muteB.on{background:#1c2638; border-color:#4c6182; color:#d4e2f7}
   .vgroup #loopChip.on{background:#122b4d; border-color:var(--blue); color:var(--blue)}
   #rateLbl{min-width:58px; font-variant-numeric:tabular-nums}
   #practiceToggle{display:inline-flex; min-height:44px}
@@ -389,6 +410,7 @@
     #mixPage:has(.practice) p{display:none}
     #mixPage:has(.practice) h2{margin-bottom:12px}
     body[data-view=setup] #setupTasks{display:block}
+    #setupTasks .btnRow{display:flex; flex-wrap:wrap}
     #setupTasks .btnRow button{flex:1; padding-inline:6px}
     #side .audio h2{align-items:center}
     .entrance{display:grid; grid-template-columns:84px minmax(0,1fr); gap:8px 12px; align-items:center}
@@ -430,6 +452,7 @@
     .go{min-width:66px; padding-inline:8px}
     #deckTop{flex-direction:column-reverse; align-items:stretch; gap:6px}
     #deckSong{font-size:17px}
+    .np{font-size:15px}
     #deckTitle{gap:9px}
     #afterSong span{flex:1 1 90px; white-space:nowrap; overflow:hidden}
     #afterSong button{flex:0 0 auto; padding-inline:8px}
@@ -506,7 +529,7 @@
     <p>調整音量後可切回曲目。播放控制會留在下方。</p>
   </section>
   <aside id="side" aria-label="票數與設定">
-    <section class="sideSec setup" id="setupTasks" hidden>
+    <section class="sideSec setup" id="setupTasks">
       <h2>開演準備<span id="tasksCount"></span></h2>
       <div class="btnRow">
         <button type="button" data-fix="screen" data-issue="看板未連線">開啟看板 ↗</button>
@@ -587,7 +610,7 @@
       <button type="button" id="playBtn" aria-label="播放" title="播放/暫停(空白鍵)"><svg class="i solid" aria-hidden="true"><use id="playIcon" href="#i-play"/></svg><span id="playTxt" hidden>取消</span></button>
       <button type="button" id="stopBtn" aria-label="停止" title="停止(Esc)"><svg class="i solid" aria-hidden="true"><use href="#i-stop"/></svg></button>
       <button type="button" id="fwdBtn" aria-label="快轉 5 秒" title="快轉 5 秒(→)">+5 秒</button>
-      <button id="routeMute" type="button" aria-pressed="false"><small id="routeKind"></small><span id="routeAction">靜音導唱</span></button>
+      <button id="routeMute" type="button"><small id="routeKind"></small><span id="routeAction">靜音導唱</span></button>
     </div>
     <div id="deckInfo">
       <div id="deckTitle">
@@ -608,8 +631,8 @@
   </div>
   <div id="mixer" role="group" aria-label="混音與練習">
     <div class="vgroup"><label for="volA">伴奏</label><input type="range" id="volA" min="0" max="100" value="100"><span class="val" id="volAv">100</span></div>
-    <div class="vgroup"><label for="volB">導唱</label><input type="range" id="volB" min="0" max="100" value="80"><span class="val" id="volBv">80</span>
-      <button type="button" id="muteB" aria-pressed="false" title="導唱靜音(M)">靜音</button></div>
+    <div class="vgroup" id="guideLevel"><label for="volB">導唱 <span id="volBState"></span></label><input type="range" id="volB" min="0" max="100" value="80"><span class="val" id="volBv">80</span>
+      <button type="button" id="muteB" title="導唱靜音(M)">靜音導唱</button></div>
     <button type="button" id="countChip" aria-pressed="false" title="開吹前 3-2-1 倒數嗶">倒數 開</button>
     <button type="button" id="practiceToggle" aria-expanded="false" aria-controls="practiceRow">展開練習 · 偏移、速度、A–B</button>
     <div id="practiceRow">
@@ -652,7 +675,7 @@
 </dialog>
 <dialog id="gesture" aria-labelledby="gestureTitle">
   <h2 id="gestureTitle">瀏覽器擋住了自動播放</h2>
-  <p>按「解鎖並播放」就會出聲，之後不會再問。</p>
+  <p>按「解鎖並播放」繼續這首歌。選「先不播」會回到待機。</p>
   <div class="btnRow"><button type="button" id="gestureCancel">先不播</button><button type="button" class="pri" id="gestureBtn">解鎖並播放</button></div>
 </dialog>
 <dialog id="ask" aria-labelledby="askTitle" aria-describedby="askBody">
@@ -660,7 +683,7 @@
     <h2 id="askTitle" tabindex="-1"></h2>
     <p id="askBody"></p>
     <label id="askField">曲名<input type="text" id="askInput" autocomplete="off" maxlength="80" aria-describedby="askErr"></label>
-    <label id="markOption" hidden><input type="checkbox" id="askMark" autocomplete="off"><span id="markText"></span></label>
+    <label id="markOption" hidden><input type="checkbox" id="askMark" autocomplete="off"><span><span id="markText"></span><small id="markHelp">不勾選會保留在待演奏清單，可能再次成為推薦。</small></span></label>
     <p class="bad" id="askErr" role="alert" hidden></p>
     <div class="btnRow"><button type="button" id="askCancel">取消</button><button type="button" id="askDevices" hidden>設定耳機輸出</button><button type="submit" id="askOk"></button></div>
   </form>
@@ -891,23 +914,31 @@
     var same = sharedOutput(), quiet = muted() || !$('volB').valueAsNumber;
     var selected = !cur && songs.find(function(s){ return s.id === selId; });
     var noGuide = cur ? !guideOk() : selected && !selected.hasVideo && !selected.hasVocal;
-    var risk = same && !quiet && !noGuide;
-    $('routeBar').hidden = !dev.guideLost && (!risk || !cur);
-    $('routeBar').classList.toggle('lost', !!dev.guideLost);
-    $('routeBar').classList.toggle('safe', !risk && !dev.guideLost);
-    setText($('routeText'), dev.guideLost ? (same ? '耳機中斷，導唱已靜音' : '耳機已接回，導唱仍靜音') : risk ? '兩路同一輸出，導唱可能外放' : '兩路同一輸出，導唱已靜音');
+    var risk = same && !quiet && !noGuide && !!(cur || selected?.playable);
+    var live = risk && phase === 'playing';
     var mute = $('routeMute');
-    mute.classList.toggle('risk', risk);
-    mute.setAttribute('aria-pressed', muted());
-    setText($('routeKind'), dev.guideLost ? '耳機待確認' : noGuide ? '無導唱' : same ? '共用輸出' : '獨立輸出');
-    setText($('routeAction'), dev.guideLost ? '檢查耳機' : noGuide ? '僅伴奏' : muted() ? '已靜音' : '靜音導唱');
+    var status = dev.guideLost ? (same ? '耳機中斷' : '耳機接回') : noGuide ? '無導唱'
+      : muted() ? '已靜音' : quiet ? '音量為零' : live ? '可能外放' : same ? '共用輸出' : '已分流';
+    var action = dev.guideLost ? '檢查耳機' : noGuide ? '僅伴奏' : muted() ? '解除靜音' : quiet ? '調整音量' : '靜音導唱';
+    mute.classList.toggle('risk', !!live);
+    mute.classList.toggle('caution', !!dev.guideLost || (risk && !live));
+    mute.classList.toggle('quiet', quiet && !dev.guideLost);
     mute.disabled = !!noGuide && !dev.guideLost;
-    mute.setAttribute('aria-label', dev.guideLost ? '導唱已靜音，檢查耳機' : noGuide ? '目前只播伴奏' :
-      (same ? '共用輸出，' : '獨立輸出，')+(muted() ? '解除導唱靜音' : '靜音導唱'));
+    setText($('routeKind'),status);
+    setText($('routeAction'),action);
+    setAttr(mute,'aria-label',status+'，'+(dev.guideLost ? '導唱已靜音，' : '')+action);
+    $('guideLevel').classList.toggle('silent', quiet || !!noGuide);
+    setText($('volBState'), muted() ? '靜音中' : noGuide ? '未載入' : '');
+    setAttr($('volB'),'aria-valuetext', (muted() ? '靜音中，解除後音量 ' : '音量 ')+$('volB').value+'%');
+    $('routeBar').hidden = !dev.guideLost;
+    setText($('routeText'), same ? '耳機中斷，導唱已靜音' : '耳機已接回，導唱仍靜音');
   }
   $('routeMute').addEventListener('click', function(){
     if(dev.guideLost) openGuideSetup();
-    else toggleMute();
+    else if(!muted() && !$('volB').valueAsNumber){
+      if(compact.matches) $('moreBtn').click();
+      $('volB').focus();
+    } else toggleMute();
   });
   $('askDevices').addEventListener('click', openGuideSetup);
   $('routeDevices').addEventListener('click', openGuideSetup);
@@ -962,14 +993,18 @@
     var audioReady = !dev.guideLost && !out.some(function(x){ return x[0] === 'err'; })
       && (quiet || (!sharedOutput() && !out.some(function(x){ return x[0] === 'warn'; })));
     if(!audioReady) issues.push('音訊');
+    var audioTask = $('setupTasks').querySelector('[data-fix=audio]');
+    audioTask.dataset.issue = dev.guideLost ? '導唱已靜音' : '確認導唱輸出';
+    setText(audioTask, dev.guideLost ? '檢查耳機' : '選耳機');
     ['A','B'].forEach(function(k){
       var output = $('dev'+k);
       setText($('output'+k), output.selectedOptions[0]?.textContent || '系統預設輸出');
     });
     if(dev.guideLost || out.some(function(x){ return x[0] === 'err'; })) expandAudio(true);
     $('editAudio').hidden = !!dev.guideLost || out.some(function(x){ return x[0] === 'err'; });
-    setText($('tasksCount'), '待確認 '+issues.length+' 項');
-    $('setupTasks').hidden = $('devDot').hidden = !issues.length;
+    setText($('tasksCount'), issues.length ? '待確認 '+issues.length+' 項' : '全部就緒');
+    $('devDot').hidden = !issues.length;
+    $('setupTasks').classList.toggle('ready', !issues.length);
     document.querySelectorAll('[data-fix]').forEach(function(button){
       button.hidden = !issues.includes({screen:'看板',wifi:'Wi-Fi',audio:'音訊'}[button.dataset.fix]);
     });
@@ -1157,18 +1192,24 @@
     renderDeck();
     if(!audA.paused) playGuide();
   });
-  function playGuide(){
+  function playGuide(accompaniment){
     if(!guideOk()) return;
     var my = take;
     audB.currentTime = clampB(audA.currentTime);
-    audB.play().catch(function(e){ if(my === take && e.name !== 'AbortError') guideFailed(); });
+    audB.play().catch(function(e){
+      if(my !== take || e.name === 'AbortError') return;
+      // 兩路一起被瀏覽器擋下時，解鎖後會一併重試，不把導唱當成壞檔。
+      if(accompaniment && e.name === 'NotAllowedError'){
+        accompaniment.then(function(){ if(my === take && audB.paused) guideFailed(); }, function(){});
+      } else guideFailed();
+    });
   }
 
   // 伴奏是主時鐘:導唱缺檔或失敗都不擋伴奏
   function playPair(){
     if(!cur) return;
     var my = take, pa = audA.play();
-    playGuide();
+    playGuide(pa);
     pa.then(function(){
       if(my !== take) return;
       if(!audA.paused) setPhase('playing');
@@ -1489,7 +1530,7 @@
     $('muteB').classList.toggle('on', on);
     if(!on) dev.guideLost = false;
     else routeAccepted = false;
-    $('muteB').setAttribute('aria-pressed', on); $('muteB').textContent = on ? '已靜音' : '靜音';
+    setText($('muteB'),on ? '解除靜音' : '靜音導唱');
     applyVols();
     if(silent !== true) toast(on ? '導唱已靜音' : '導唱恢復');
   }
@@ -1726,7 +1767,7 @@
     li.setAttribute('data-id', id);
     li.innerHTML = '<button type="button" class="pick"><span class="votes"><b></b>票</span><span class="ti"><span></span><small hidden></small></span><span class="badges"></span></button>'
       + '<button type="button" class="replay" hidden>重播</button>'
-      + '<button type="button" class="undo" hidden>復原</button>'
+      + '<button type="button" class="undo" hidden>改回待演奏</button>'
       + '<button type="button" class="del" title="刪除這首臨時歌"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>'
       + '<button type="button" class="go"></button>';
     li.querySelector('.go').setAttribute('data-go', id);
@@ -1748,7 +1789,7 @@
     undo.hidden = !undoMarks.has(s.id) || on;
     undo.disabled = dropped;
     undo.tabIndex = sel ? 0 : -1;
-    setAttr(undo, 'aria-label', '復原「'+s.title+'」的已演奏標記');
+    setAttr(undo, 'aria-label', '將「'+s.title+'」改回待演奏');
     setText(q('.votes b'), s.votes); setText(q('.ti span'), s.title);
     var failed = !on && failedSongs.has(s.id);
     li.classList.toggle('failed', failed);

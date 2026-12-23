@@ -37,7 +37,7 @@
   .qrcard{background:white; padding:1em; font-size:min(2.6vw,3.6vh); border-radius:.8em; line-height:0;
     box-shadow:0 0 0 4px rgba(255,201,77,.32), 0 18px 70px #0006}
   .qrcard img{display:block; width:min(27vw,37vh); aspect-ratio:1}
-  .qrhint{font-size:clamp(16px,3.1vmin,46px); font-weight:750; color:var(--accent)}
+  .qrwrap :is(.qrhint,.network){font-size:clamp(16px,3.1vmin,46px); font-weight:750; color:var(--accent)}
   .url{font:600 clamp(14px,2.15vmin,32px)/1.25 ui-monospace,Menlo,monospace;
     color:#b0c0dc; overflow-wrap:anywhere; max-width:100%}
   .board{width:100%; padding:2.8vmin; border:1px solid #35405a; border-radius:3vmin;
@@ -67,7 +67,7 @@
     .qrwrap{gap:.85vh}
     .qrcard{font-size:min(4.5vw,2vh)}
     .qrcard img{width:min(44vw,19vh)}
-    .qrhint{font-size:clamp(16px,2.2vh,32px)}
+    .qrwrap :is(.qrhint,.network){font-size:clamp(16px,2.2vh,32px)}
     .board h2{font-size:clamp(17px,2.4vh,36px); margin-bottom:1.25vh}
     #rankBig li{font-size:clamp(14px,min(4.5vw,2.18vh),36px); padding:.26em .6em}
     #rankBig{gap:.5vh}
@@ -80,20 +80,41 @@
     .left>div:nth-child(2){align-self:start}
     h1{font-size:min(8vw,5vh); line-height:1.25; text-wrap:balance}
     .sub{font-size:14px; text-wrap:balance}
-    .qrwrap .network{font-size:12px}
     .qrwrap{grid-column:2; grid-row:1/3; width:41vw; gap:1vh}
     .qrcard img{width:min(31vw,19vh)}
     .qrcard{font-size:min(3.4vw,2vh)}
-    .qrhint{font-size:14px}
+    .qrwrap :is(.qrhint,.network){font-size:14px}
     .url{font-size:12px}
     #rankBig li{font-size:clamp(14px,2.6vh,18px); padding:.3em .55em}
     #rankBig{gap:.6vh}
   }
   @media(max-height:480px) and (orientation:landscape){
     #standby{padding:4vh 4vw; gap:3vw}
-    .group,.sub,.qrhint,.url{font-size:13px}
+    .group,.sub,.qrwrap :is(.qrhint,.network),.url{font-size:13px}
     #rankBig li{font-size:clamp(12px,4vh,17px); padding:.18em .55em}
     .board h2{font-size:16px}
+  }
+
+  #rankBig li.long .ti{display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; white-space:normal;
+    font-size:.86em; overflow-wrap:anywhere; line-height:1.18}
+  #rankBig li.long{column-gap:.48em}
+  #rankBig:has(.long){gap:.52vmin}
+  #rankBig:has(.long) li{padding-block:.23em}
+  @media(max-width:480px),(max-height:480px){
+    #rankBig:has(.long) li{padding-block:.16em}
+    #rankBig li.long{column-gap:.3em}
+  }
+  @media(max-height:400px) and (orientation:landscape){
+    #standby{padding-block:2vh}
+    .left{gap:1.5vh}
+    .sub{display:none}
+    .qrwrap{gap:1vh}
+    .qrwrap img{width:34vh}
+  }
+  @media(max-height:620px) and (orientation:portrait){
+    #standby{gap:1vh; padding-block:1vh}
+    .qrwrap{gap:.65vh}
+    .qrwrap img{width:min(31vw,18vh)}
   }
 
   /* ---------- 演出畫面 ---------- */
@@ -252,7 +273,7 @@
 <div id="standby">
   <div class="left">
     <div class="group"><img src="/static/logo.svg" alt=""><span id="group">竹韻口琴社</span></div>
-    <div><h1>口琴 Live 點歌</h1><p class="sub">你點什麼，<span>我們就吹什麼</span></p></div>
+    <div><h1>口琴 Live 點歌</h1><p class="sub">選出你想聽的歌，<span>現場吹給你聽</span></p></div>
     <div class="qrwrap">
       <div class="qrcard" hidden><img id="qrBig" alt="投票 QR code"></div>
       <div class="network">Wi-Fi 請洽攤位</div>
