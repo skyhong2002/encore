@@ -84,7 +84,13 @@
   #total{margin-left:auto; font-variant-numeric:tabular-nums}
   @media(max-width:420px){#browse{gap:4px}#browse button{padding:0 5px; font-size:14px}#total{font-size:13px}}
   #voteImpact{background:#252b3b; padding:10px 12px; border-radius:10px; margin-top:10px; color:#f5d998}
-  .song.resolved[aria-disabled=false] .add{background:#262533; border-color:#c09548}
+  .song.resolved[aria-disabled=false] .add{background:#232b40; color:#ffe1a5; border-color:#927348}
+  .song.played[aria-disabled=false] .add{background:#213651; color:#daebff; border-color:#779acf}
+  #browse.has-played [data-list=next]:not([aria-pressed=true]){color:var(--accent)}
+  #voteCounts{display:flex; gap:12px; justify-content:space-between; flex-wrap:wrap; background:#101728;
+    border-radius:10px; padding:12px; margin:14px 0; color:var(--dim); font-size:15px}
+  #voteCounts b{color:var(--ink); font-variant-numeric:tabular-nums}
+  #voteCounts #yours{color:var(--accent)}
   .song.sending{border-color:var(--accent); background:#30291f}
   .song.sending .add{font-size:18px; opacity:1}
   #retry:disabled{opacity:.8; cursor:wait}
@@ -184,8 +190,9 @@
   </div>
   <div id="list"><div class="empty">正在載入曲目…</div></div>
 </main>
-<dialog id="voteDialog" aria-labelledby="voteTitle" aria-describedby="voteSummary voteImpact">
+<dialog id="voteDialog" aria-labelledby="voteTitle" aria-describedby="voteCounts voteSummary voteImpact">
   <h2 id="voteTitle" tabindex="-1" autofocus></h2>
+  <div id="voteCounts"><span>全場共 <b id="allVotes"></b></span><span>你已投這首 <b id="yours"></b></span></div>
   <p id="voteSummary"></p>
   <p id="voteImpact" hidden></p>
   <label id="skipLabel"><input id="skip" type="checkbox">這輪不再詢問，點歌直接投票</label>
@@ -239,7 +246,9 @@
       : !song?.playable ? '這首還在等補檔。加票會計入排行，補檔後才能演奏。' : '';
     setText($('voteImpact'),impact);
     $('voteImpact').hidden = !impact;
-    setText($('voteSummary'),'這首已投 '+(data.myVotes[id]||0)+' 票。投出後，本輪還剩 '+(data.remaining-1)+' 票，送出後無法撤回。');
+    setText($('allVotes'),(song?.votes || 0)+' 票');
+    setText($('yours'),(data.myVotes[id]||0)+' 票');
+    setText($('voteSummary'),'投出後，本輪還剩 '+(data.remaining-1)+' 票。送出後無法撤回。');
   }
   function render(){
     const empty = !data?.songs.length;
@@ -259,6 +268,7 @@
     }
     const {roundId, remaining, maxVotes, nowPlaying, songs, myVotes} = data;
     const left = remaining > 0 && !!clientId;
+    $('browse').classList.toggle('has-played', !offline && left && songs.some(s => s.played));
     setText($('group'), data.group);
     setText($('round'), '第 ' + roundId + ' 輪');
     const rule = nowPlaying && !offline && !pending ? ' · 可重投同曲' : '';
@@ -422,7 +432,7 @@
         const present = next.songs.some(s => s.id === checkVote.id);
         const result = !present ? '已移出曲庫' : count > checkVote.before ? '票數已增加，不需重投'
           : next.remaining ? '票數未增加，可以再投' : '票數未增加，本輪已投完';
-        setText($('receipt'), '《'+checkVote.title+'》'+result+'。這首已投 '+count+' 票，本輪剩 '+next.remaining+' 票。');
+        setText($('receipt'), '《'+checkVote.title+'》'+result+'。你已投這首 '+count+' 票，本輪剩 '+next.remaining+' 票。');
         checkVote = null;
       }
       const keepOrder = data && data.roundId === next.roundId && (locked || touching || orderTimer);

@@ -134,7 +134,7 @@
   #stage.no-video .ov-main{grid-area:media; place-self:start center; padding:5vh 0 0; background:none; z-index:1}
   #stage.no-video:has(#count.on) .ov-main{visibility:hidden}
   #stage.no-video .ov-label{font-size:clamp(16px,3vmin,42px)}
-  .network{overflow-wrap:anywhere; max-width:100%}
+  .network{white-space:pre-line; overflow-wrap:anywhere; max-width:100%}
   .qrwrap .network{order:-1}
   .ov-qr .network{order:-1}
   @media(max-aspect-ratio:1/1){
@@ -409,7 +409,7 @@
     var url = s.publicUrl;
     var qr = '/api/qr.png?url=' + encodeURIComponent(url);
     document.querySelectorAll('.network').forEach(function(el){
-      el.textContent = s.wifiName ? '① 連 Wi-Fi「' + s.wifiName + '」' : '① 連 Wi-Fi，名稱請洽攤位';
+      el.textContent = s.wifiName ? '① 連 Wi-Fi「' + s.wifiName + '」\n需要密碼請洽攤位' : '① 連 Wi-Fi，名稱請洽攤位';
     });
     qrHint.dataset.ready = s.songs.length ? '② 掃碼點歌 · 每輪 ' + s.maxVotes + ' 票' : '曲目上架後再掃碼';
     var reloadQR = qrBig.getAttribute('src') !== qr || qrBig.parentElement.hidden;
