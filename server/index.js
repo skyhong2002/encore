@@ -58,6 +58,7 @@ const store = new Store({ file: DATA_FILE });
 let wifiName = process.env.WIFI_NAME || '';
 let screenConnections = 0;
 let nowPlaying = null;   // { songId, title, startedAt }
+let stoppedId = null;
 let transport = { songId: null, position: 0, playing: false, rate: 1, at: Date.now() };
 let countdown = null;    // { n, at }
 
@@ -191,7 +192,8 @@ app.post('/api/nowplaying', (req, res) => {
   const { songId } = req.body || {};
   if (!songId) {
     const { finishedId, roundId } = req.body || {};
-    if (roundId !== undefined && roundId !== store.roundId) {
+    if ((roundId !== undefined && roundId !== store.roundId) ||
+        (req.body?.stoppedId && req.body.stoppedId !== nowPlaying?.songId)) {
       return res.json({ ok: true, nowPlaying });
     }
     if (finishedId) {
@@ -201,16 +203,30 @@ app.post('/api/nowplaying', (req, res) => {
       store.played.add(finishedId);
       store.dirty = true;
     }
+    stoppedId = req.body?.stoppedId || null;
     nowPlaying = null;
   } else {
     const song = library.get(songId);
     if (!song) return res.status(404).json({ ok: false, error: '查無此曲' });
     const phase = ['loading', 'countdown', 'paused'].includes(req.body.phase) ? req.body.phase : 'playing';
+    stoppedId = null;
     nowPlaying = { songId, title: song.title, startedAt: Date.now(), phase };
   }
   countdown = null;
   broadcastState();
   res.json({ ok: true, nowPlaying });
+});
+
+// 提早收尾只記錄剛停止的這首，不開新輪，也不改動播放或票數。
+app.post('/api/played', (req, res) => {
+  const { songId, roundId } = req.body || {};
+  if (roundId !== store.roundId || !songId || songId !== stoppedId || !library.get(songId)) {
+    return res.status(409).json({ ok: false, error: '輪次或播放曲目已變更，請重新確認。' });
+  }
+  store.played.add(songId);
+  store.dirty = true;
+  broadcastState();
+  res.json({ ok: true });
 });
 
 app.post('/api/countdown', (req, res) => {
@@ -243,6 +259,7 @@ app.post('/api/rescan', (req, res) => {
 
 app.post('/api/round/reset', (req, res) => {
   store.resetRound();
+  stoppedId = null;
   broadcastState();
   res.json({ ok: true, roundId: store.roundId });
 });

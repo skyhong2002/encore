@@ -31,7 +31,8 @@
   .brand,h1,p{position:relative; z-index:1}
   #now{border-left:3px solid var(--accent); background:#292418; padding:12px 15px; border-radius:4px 12px 12px 4px;
     overflow-wrap:anywhere; line-height:1.5; margin-bottom:14px}
-  #now b{color:var(--accent); margin-right:12px}
+  #now b{color:#81e6ab; margin-right:12px}
+  #now.paused b,.song .paused{color:var(--accent)}
   .tools{position:sticky; top:0; z-index:3; background:rgba(11,15,26,.97); padding:12px 0;
     box-shadow:0 0 0 1px var(--line); border-radius:16px; margin-bottom:16px}
   .quota,.controls{display:flex; align-items:center; gap:10px; padding:0 14px; flex-wrap:wrap}
@@ -72,6 +73,7 @@
     background:var(--card); font-size:18px; font-weight:650; font-variant-numeric:tabular-nums;
     scroll-margin-block:190px 80px; transition:background .15s,border-color .15s}
   .song.lead{background:linear-gradient(115deg,#372d1d,#1e2030 75%); border-color:#80622a}
+  .song.played .t,.song.played .rank,.song.played .v b{color:#b7c7df}
   .song.voted{border-color:var(--accent)}
   @media(hover:hover){.song[aria-disabled=false]:hover{border-color:var(--accent); background:#262c3c}}
   .song[aria-disabled=true]{cursor:default}
@@ -115,7 +117,7 @@
     <path stroke="url(#gold)" stroke-width="5" stroke-linecap="round" d="M4 38v4 M12 34v12 M20 29v22 M28 36v8 M36 22v36 M44 12v56 M52 25v30 M60 32v16 M68 19v42 M76 6v68 M84 25v30 M92 36v8 M100 29v22 M108 15v50 M116 24v32 M124 35v10 M132 28v24 M140 21v38 M148 30v20 M156 37v6 M164 33v14 M172 38v4"/>
   </svg>
   <h1>點一首歌</h1>
-  <p id="hint">點歌名就投一票，可以重複投給同一首。</p>
+  <p id="hint">點歌名後確認投票，可以重複投給同一首。</p>
 </header>
 <div id="now" hidden><b id="phase">正在吹</b><span id="nowTitle"></span></div>
 <div class="tools">
@@ -129,11 +131,11 @@
   <div class="controls">
     <label class="search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
     <input type="search" id="search" placeholder="搜尋歌名" aria-label="搜尋歌名" autocomplete="off" disabled></label>
-    <label id="guard" hidden><input id="checkFirst" type="checkbox">投票前確認</label>
+    <label id="guard" hidden><input id="checkFirst" type="checkbox" checked autocomplete="off">投票前確認</label>
   </div>
 </div>
 <main>
-  <h2><span id="listHeading">即時排行</span><button id="sortMode" aria-pressed="false" title="票數持續更新，歌曲位置不變">固定順序</button><span id="total"></span></h2>
+  <h2><span id="listHeading">即時排行</span><button id="sortMode" title="票數持續更新，歌曲位置不變">固定順序</button><span id="total"></span></h2>
   <div id="list"><div class="empty">正在載入曲目…</div></div>
 </main>
 <dialog id="voteDialog" aria-labelledby="voteTitle" aria-describedby="voteSummary">
@@ -193,6 +195,7 @@
     $('dots').style.display = checkVote ? 'none' : '';
     $('dots').innerHTML = '<i></i>'.repeat(remaining) + '<i class="used"></i>'.repeat(maxVotes - remaining);
     $('now').hidden = !nowPlaying;
+    $('now').classList.toggle('paused',nowPlaying?.phase === 'paused');
     const phase = {loading:'準備中',countdown:'倒數中',paused:'已暫停'}[nowPlaying?.phase] || '演奏中';
     setText($('phase'), phase);
     setText($('nowTitle'), nowPlaying ? nowPlaying.title : '');
@@ -212,6 +215,10 @@
     list.classList.toggle('closed', !left);
     const focus = document.activeElement;
     const buttons = new Map(Array.from(list.querySelectorAll('button.song'), b => [b.dataset.id,b]));
+    const leader = songs.reduce((best,s) => {
+      if(s.played || !s.votes || s.id === nowPlaying?.songId) return best;
+      return !best || s.votes > best.votes ? s : best;
+    }, null);
     let shown = 0;
     songs.forEach((s, i) => {
       if(!s.title.toLowerCase().includes(query)) return;
@@ -223,7 +230,9 @@
           + '<span class="v"><b></b>票</span><span class="add" aria-hidden="true">+</span>';
       }
       const mine = myVotes[s.id] || 0;
-      btn.className = 'song' + (mine ? ' voted' : '') + (!locked && i<3 ? ' top' : '') + (!locked && !i && s.votes ? ' lead' : '');
+      const playing = nowPlaying?.songId === s.id;
+      btn.className = 'song' + (mine ? ' voted' : '') + (!locked && i<3 ? ' top' : '')
+        + (!locked && s === leader ? ' lead' : '') + (!playing && s.played ? ' played' : '');
       const disabled = !left || offline || !!pending;
       btn.setAttribute('aria-disabled', disabled);
       btn.tabIndex = !left || offline ? -1 : 0;
@@ -234,17 +243,17 @@
       const notes = [];
       if(pending === s.id) notes.push('送出中…');
       if(mine) notes.push('你投了 ' + mine + ' 票');
-      const playing = nowPlaying?.songId === s.id;
       if(playing) notes.push(phase + (!disabled ? ' · 可再點' : ''));
+      if(!locked && s === leader && i > 0 && (songs[0].played || nowPlaying)) notes.push('未演奏曲目中票數最高');
       if(!playing && s.played) notes.push(!disabled ? '本輪已演奏 · 可再點' : '本輪已演奏');
       if(!s.playable) notes.push(left && !offline ? '尚待補檔，可先投票，補檔後才能演奏' : '尚待補檔，補檔後才能演奏');
       detail.hidden = !notes.length;
-      detail.className = playing ? 'live' : mine ? 'mine' : '';
+      detail.className = playing ? (nowPlaying.phase === 'paused' ? 'paused' : 'live') : mine ? 'mine' : '';
       setText(detail,notes.join(' · '));
       const votes = btn.querySelector('b');
       if(votes.textContent && Number(votes.textContent) < s.votes) btn.querySelector('.v').classList.add('bump');
       setText(votes,String(s.votes));
-      btn.setAttribute('aria-label', [s.title,locked ? '' : '第 ' + (i+1) + ' 名',s.votes + ' 票', ...notes, disabled ? '' : '投一票'].join(' '));
+      btn.setAttribute('aria-label', [s.title,locked ? '' : '第 ' + (i+1) + ' 名',s.votes + ' 票', ...notes, disabled ? '' : $('checkFirst').checked ? '確認投票' : '投一票'].join(' '));
       if(list.children[shown] !== btn) list.insertBefore(btn, list.children[shown] || null);
       shown++;
     });
@@ -280,8 +289,8 @@
   $('sortMode').addEventListener('click', () => {
     locked = !locked;
     $('sortMode').classList.toggle('locked',locked);
-    $('sortMode').setAttribute('aria-pressed',locked);
     setText($('sortMode'), locked ? '依票數排序' : '固定順序');
+    $('sortMode').title = locked ? '恢復依即時票數排列' : '票數持續更新，歌曲位置不變';
     toast(locked ? '已固定歌曲位置，票數仍會更新' : '已恢復依票數排序');
     if(data && !locked) sortSongs();
     render();
@@ -313,6 +322,7 @@
       const next = await request('/api/votes?clientId=' + encodeURIComponent(clientId));
       if(pending || data !== previous) return;
       if(data && next.roundId !== data.roundId){
+        $('checkFirst').checked = true;
         if($('voteDialog').open) $('voteDialog').close('cancel');
         checkVote = null; setText($('receipt'),''); toast('新一輪開始，可以點歌囉！');
       }
