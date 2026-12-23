@@ -49,6 +49,8 @@
   input:focus{outline:none}
   .quota[hidden]{display:none}
   #offline,#storageWarning{padding:8px 12px; background:#502329; color:white; border-radius:10px; margin:0 12px 12px; line-height:1.5}
+  #offline:not([hidden]){display:flex; align-items:center; gap:10px; font-size:14px}
+  #offline button{flex:none}
   #offline button,.empty button{background:transparent; color:var(--accent); border:1px solid; border-radius:10px; padding:0 12px; min-height:44px; margin:4px}
   h2{flex-wrap:wrap; font-size:16px; display:flex; justify-content:space-between; align-items:center; margin:14px 3px 10px}
   #sortMode{margin-left:auto; margin-right:12px; background:transparent; color:var(--dim); border:1px solid #465573; border-radius:10px; font-size:14px; padding:0 10px; min-height:44px}
@@ -67,6 +69,7 @@
   .rank{font-size:15px; width:2ch; text-align:center; color:var(--dim)}
   .top .rank,.lead .v b{color:var(--accent)}
   .t{flex:1; min-width:0; line-height:1.4; overflow-wrap:anywhere}
+  .t small[hidden]{display:none}
   .t small{display:block; font-size:13px; font-weight:500; color:var(--dim); margin-top:3px}
   .t .mine{color:var(--accent)}
   .v{font-size:13px; font-weight:500; color:var(--dim); white-space:nowrap}
@@ -105,7 +108,7 @@
 </header>
 <div id="now" hidden><b id="phase">正在吹</b><span id="nowTitle"></span></div>
 <div class="tools">
-  <div id="offline" role="alert" hidden>連線中斷，請確認已連上攤位 Wi-Fi。正在自動重連。<button id="retry">立即重試</button></div>
+  <div id="offline" role="alert" hidden>連線中斷，正在重新連線。請確認已連上攤位 Wi-Fi。<button id="retry">立即重試</button></div>
   <div id="storageWarning" role="alert" hidden>目前只能看排行。請允許此網站儲存資料後重新整理，才能記住你的票數。</div>
   <div class="quota">
     <span id="dots" aria-hidden="true"></span><span id="quotaText" role="status">正在取得票數…</span>
@@ -118,7 +121,7 @@
   </div>
 </div>
 <main>
-  <h2><span id="listHeading">即時排行</span><button id="sortMode" title="票數持續更新，歌曲位置不變">固定順序</button><span id="total"></span></h2>
+  <h2><span id="listHeading">即時排行</span><button id="sortMode" aria-pressed="false" title="票數持續更新，歌曲位置不變">固定順序</button><span id="total"></span></h2>
   <div id="list"><div class="empty">正在載入曲目…</div></div>
 </main>
 <div id="toast" role="status"></div>
@@ -165,7 +168,7 @@
     setText($('round'), '第 ' + roundId + ' 輪');
     setText($('quotaText'), checkVote ? '餘票待確認' : left ? '還有 ' + remaining + ' / ' + maxVotes + ' 票' : '本輪已投完，等下一輪');
     setText($('hint'), !clientId ? '你可以搜尋歌名、查看即時票數。' :
-      offline ? '暫停投票，連線恢復後會更新票數。' : left ? '點歌名就投一票，可以重複投給同一首。' : '謝謝點歌！新一輪開始時會自動補票。');
+      offline ? '連線恢復後會自動更新票數。' : left ? '點歌名就投一票，可以重複投給同一首。' : '謝謝點歌！新一輪開始時會自動補票。');
     $('dots').style.display = checkVote ? 'none' : '';
     $('dots').innerHTML = '<i></i>'.repeat(remaining) + '<i class="used"></i>'.repeat(maxVotes - remaining);
     $('now').hidden = !nowPlaying;
@@ -192,6 +195,8 @@
       btn.className = 'song' + (mine ? ' voted' : '') + (!locked && i<3 ? ' top' : '') + (!locked && !i && s.votes ? ' lead' : '');
       const disabled = !left || offline || !!pending;
       btn.setAttribute('aria-disabled', disabled);
+      btn.tabIndex = !left || offline ? -1 : 0;
+      btn.querySelector('.rank').hidden = locked;
       setText(btn.querySelector('.rank'), String(i + 1).padStart(2,'0'));
       setText(btn.querySelector('.t span'),s.title);
       const detail = btn.querySelector('small');
@@ -199,7 +204,7 @@
       if(pending === s.id) notes.push('送出中…');
       if(mine) notes.push('你投了 ' + mine + ' 票');
       const playing = nowPlaying?.songId === s.id;
-      if(playing) notes.push(phase + (left ? ' · 可再點' : ''));
+      if(playing) notes.push(phase + (!disabled ? ' · 可再點' : ''));
       if(!s.playable) notes.push(left && !offline ? '尚待補檔，可先投票，補檔後才能演奏' : '尚待補檔，補檔後才能演奏');
       detail.hidden = !notes.length;
       detail.className = playing ? 'live' : mine ? 'mine' : '';
@@ -207,7 +212,7 @@
       const votes = btn.querySelector('b');
       if(votes.textContent && Number(votes.textContent) < s.votes) btn.querySelector('.v').classList.add('bump');
       setText(votes,String(s.votes));
-      btn.setAttribute('aria-label', [s.title,locked ? '序號 ' + (i+1) : '第 ' + (i+1) + ' 名',s.votes + ' 票', ...notes, disabled ? '' : '投一票'].join(' '));
+      btn.setAttribute('aria-label', [s.title,locked ? '' : '第 ' + (i+1) + ' 名',s.votes + ' 票', ...notes, disabled ? '' : '投一票'].join(' '));
       if(list.children[shown] !== btn) list.insertBefore(btn, list.children[shown] || null);
       shown++;
     });
@@ -242,6 +247,7 @@
   $('sortMode').addEventListener('click', () => {
     locked = !locked;
     $('sortMode').classList.toggle('locked',locked);
+    $('sortMode').setAttribute('aria-pressed',locked);
     setText($('sortMode'), locked ? '依票數排序' : '固定順序');
     if(data && !locked) sortSongs();
     render();
@@ -280,7 +286,7 @@
         const present = next.songs.some(s => s.id === checkVote.id);
         const result = !present ? '已移出曲庫' : count > checkVote.before ? '票數已增加，不需重投'
           : next.remaining ? '票數未增加，可以再投' : '票數未增加，本輪已投完';
-        setText($('receipt'), '《'+checkVote.title+'》'+result+'。本輪共投 '+count+' 票，剩 '+next.remaining+' 票。');
+        setText($('receipt'), '《'+checkVote.title+'》'+result+'。這首已投 '+count+' 票，本輪剩 '+next.remaining+' 票。');
         checkVote = null;
       }
       const keepOrder = data && data.roundId === next.roundId && (locked || touching || orderTimer);
