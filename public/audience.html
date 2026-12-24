@@ -39,7 +39,7 @@
   .quota,.controls{display:flex; align-items:center; gap:10px; padding:0 14px; flex-wrap:wrap}
   .quota{font-size:15px; font-weight:600; font-variant-numeric:tabular-nums; margin-bottom:12px}
   #quotaText{color:var(--ink)}
-  .quota.wait #quotaText,#receipt.wait{color:#ffbb89}
+  .quota.wait #quotaText{color:#ffbb89}
   .quota.stale #quotaText{color:var(--dim)}
   .quota.stale #dots{opacity:.4; filter:grayscale(1)}
   #dots{display:flex; gap:5px}
@@ -128,8 +128,15 @@
   .closed .add{display:none}
   .empty{padding:32px 16px; border:1px dashed #52617b; border-radius:14px; text-align:center; line-height:1.8}
   .empty p{margin:4px auto 12px}
-  #receipt{font-size:14px; margin:0 14px 10px; line-height:1.5; overflow-wrap:anywhere; color:var(--ink)}
-  #receipt:empty,.tools:not(:has(> :not([hidden],#receipt),#receipt:not(:empty))){display:none}
+  #receipt{display:flex; align-items:center; gap:8px; margin:0 12px 10px; padding:4px 4px 4px 12px; border-radius:10px;
+    background:#2a2019; border:1px solid #96683f}
+  #receipt[hidden]{display:none}
+  #receipt p{flex:1; min-width:0; font-size:14px; line-height:1.45; padding-block:4px; overflow-wrap:anywhere; color:var(--ink)}
+  #receipt b{display:block; font-size:15px; color:#ffbb89}
+  #receipt.counted{background:#13261f; border-color:#3f9a68}
+  #receipt.counted b{color:#81e6ab}
+  #receiptClose{flex:none; width:44px; height:44px; border:0; background:none; color:var(--dim); font-size:16px}
+  .tools:not(:has(> :not([hidden]))){display:none}
   body:has(#offline:not([hidden])) .song{border-color:#38465f; background:#151d2d}
   @media(max-width:600px){
     header{padding:12px 0 8px; display:grid; grid-template-columns:auto 1fr; column-gap:10px; align-items:center}
@@ -175,7 +182,7 @@
     <span id="dots" aria-hidden="true"></span><span id="quotaText" role="status">正在取得票數…</span>
     <span id="toast" role="status"></span><span id="round"></span>
   </div>
-  <div id="receipt" role="status"></div>
+  <div id="receipt" hidden><p role="status"><b id="receiptTitle"></b><span id="receiptText"></span></p><button id="receiptClose" aria-label="關閉投票結果">✕</button></div>
   <div class="controls">
     <label class="search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
     <input type="search" id="search" placeholder="搜尋歌名" aria-label="搜尋歌名" autocomplete="off" disabled></label>
@@ -224,7 +231,7 @@
   }
 
   let checkVote;
-  let data, pending, polling = false, offline = false, timer;
+  let data, pending, slow = false, polling = false, offline = false, timer;
   function toast(msg){
     $('toast').textContent = msg;
     $('toast').title = msg;
@@ -236,6 +243,14 @@
     if(node.textContent !== value) node.textContent = value;
   }
 
+  function showReceipt(kind, title, text){
+    $('receipt').hidden = !kind;
+    $('receipt').classList.toggle('counted', kind === 'counted');
+    $('receiptClose').hidden = kind === 'wait';
+    setText($('receiptTitle'), title || '');
+    setText($('receiptText'), text || '');
+  }
+  $('receiptClose').addEventListener('click', () => { showReceipt(''); $('search').focus({preventScroll:true}); });
   let filter = 'all';
   $('browse').addEventListener('click', e => {
     const button = e.target.closest('[data-list]');
@@ -275,11 +290,10 @@
     const left = remaining > 0 && !!clientId;
     setText($('group'), data.group);
     setText($('round'), '第 ' + roundId + ' 輪');
-    const rule = nowPlaying && !offline && !pending ? ' · 可重投同曲' : '';
+    const rule = nowPlaying && !offline && !(pending && slow) ? ' · 可重投同曲' : '';
     const quota = document.querySelector('.quota');
     quota.classList.toggle('wait', !!checkVote);
     quota.classList.toggle('stale', offline && !checkVote);
-    $('receipt').classList.toggle('wait', !!checkVote);
     setText($('quotaText'), checkVote ? '餘票待確認' : offline ? '斷線前剩 '+remaining+' / '+maxVotes+' 票' : left ? '還有 ' + remaining + ' / ' + maxVotes + ' 票' + rule : '本輪已投完，等下一輪');
     let hint = $('checkFirst').checked ? '點歌名後確認投票，可以重複投給同一首。' : '按 +1 直接投票，點歌名會先確認。';
     if(offline) hint = '連線恢復後會自動更新票數。';
@@ -332,10 +346,11 @@
         + (s === leader && s.votes ? ' lead' : '') + (!playing && s.played ? ' played' : '');
       btn.classList.toggle('resolved', playing || !!s.played || !s.playable);
       btn.classList.toggle('sending', pending === s.id);
-      const disabled = !left || offline || !!pending;
+      const held = !!pending && (slow || pending === s.id);
+      const disabled = !left || offline || held;
       btn.setAttribute('aria-disabled', disabled);
       setText(btn.querySelector('.rank'), String(rank).padStart(2,'0'));
-      setText(btn.querySelector('.add'), pending===s.id ? '…' : offline ? '離線' : pending ? '稍候' : $('checkFirst').checked ? '投票' : '+1');
+      setText(btn.querySelector('.add'), pending===s.id ? '…' : offline ? '離線' : held ? '稍候' : $('checkFirst').checked ? '投票' : '+1');
       setText(btn.querySelector('.t span'),s.title);
       const detail = btn.querySelector('small');
       const notes = [];
@@ -434,14 +449,15 @@
         filter = 'all';
         $('checkFirst').checked = true;
         if($('voteDialog').open) $('voteDialog').close('cancel');
-        checkVote = null; setText($('receipt'),''); toast('新一輪開始，可以點歌囉！');
+        checkVote = null; showReceipt(''); toast('新一輪開始，可以點歌囉！');
       }
       if(checkVote){
         const count = next.myVotes[checkVote.id] || 0;
         const present = next.songs.some(s => s.id === checkVote.id);
-        const result = !present ? '已移出曲庫' : count > checkVote.before ? '票數已增加，不需重投'
-          : next.remaining ? '票數未增加，可以再投' : '票數未增加，本輪已投完';
-        setText($('receipt'), '《'+checkVote.title+'》'+result+'。你已投這首 '+count+' 票，本輪剩 '+next.remaining+' 票。');
+        const counted = count > checkVote.before;
+        showReceipt(counted ? 'counted' : 'missed',
+          counted ? '✓ 已計票，不需重投' : !present ? '這首已移出曲庫' : next.remaining ? '未計票，可以再投' : '未計票，本輪已投完',
+          '《'+checkVote.title+'》你投了 '+count+' 票，本輪剩 '+next.remaining+' 票。');
         checkVote = null;
       }
       const keepOrder = data && data.roundId === next.roundId && (locked || touching || orderTimer);
@@ -514,8 +530,11 @@
       toast(!clientId ? '請允許儲存資料後重新整理' : offline ? '等連線恢復再投票' : '本輪已投完，下一輪會自動補票');
       return;
     }
-    setText($('receipt'),'');
+    showReceipt('');
     pending = songId;
+    slow = false;
+    // 很快就送達時，不讓其他歌曲閃一下「稍候」。
+    const waiting = setTimeout(() => { slow = true; render(); }, 300);
     render();
     try{
       const res = await request('/api/vote', {
@@ -536,8 +555,9 @@
       offline = true;
       checkVote = {id:songId,title,before:data.myVotes[songId] || 0};
       data = {...data};
-      setText($('receipt'), '正在核對《'+title+'》的票數，請勿重投。');
+      showReceipt('wait', '核對中，請勿重投', '正在確認《'+title+'》這票有沒有送達。');
     } finally {
+      clearTimeout(waiting);
       pending = null;
       holdOrder();
       render();
