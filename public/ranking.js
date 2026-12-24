@@ -7,7 +7,7 @@ function compareSongs(a, b) {
 
 function nextPlayable(songs, currentId, played) {
   return songs.reduce((best, song) => {
-    if (!song.playable || song.id === currentId || song.played || played?.has(song.id)) return best;
+    if (!song.playable || song.id === currentId || song.played || (played && played.has(song.id))) return best;
     return !best || compareSongs(song, best) < 0 ? song : best;
   }, null);
 }

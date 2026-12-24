@@ -99,9 +99,12 @@ class Store {
   }
 
   resetRound() {
-    this.lastRound = {
-      at: Date.now(), roundId: this.roundId, votes: new Map(this.votes), clientVotes: new Map(this.clientVotes), played: new Set(this.played),
-    };
+    // 空的一輪沒有東西可復原，不覆蓋仍在期限內的上一輪。
+    if (this.votes.size || this.played.size) {
+      this.lastRound = {
+        at: Date.now(), roundId: this.roundId, votes: new Map(this.votes), clientVotes: new Map(this.clientVotes), played: new Set(this.played),
+      };
+    } else if (!this.undoLeft()) this.lastRound = null;
     this.votes.clear();
     this.clientVotes.clear();
     this.played.clear();
@@ -109,6 +112,10 @@ class Store {
     this.roundId += 1;
     this.dirty = true;
     this.flush(true);
+  }
+
+  undoLeft(now = Date.now()) {
+    return this.lastRound ? Math.max(0, UNDO_RESET_MS - (now - this.lastRound.at)) : 0;
   }
 
   // 誤按清票時，限時內可還原上一輪。期間的新票併回，每人仍以三票為限，演奏紀錄也保留。

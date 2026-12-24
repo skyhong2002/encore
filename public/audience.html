@@ -68,6 +68,7 @@
   #toast:empty,.quota:has(#toast:not(:empty)) :is(#round,#rule){display:none!important}
   /* 投票成功只占同一行，清單不會跳動。 */
   #toast.ok{flex-basis:90px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  dialog:not([open]){display:none}
   #voteDialog{background:var(--card); color:var(--ink); border:1px solid #846932; padding:22px;
     width:min(410px,90vw); border-radius:18px; overflow-wrap:anywhere}
   #voteDialog::backdrop{background:#05080fce}
@@ -292,13 +293,13 @@
   $('voteAmount').addEventListener('change', () => { if(chosen) explainVote(chosen.songId); });
   function explainVote(id){
     const song = data.songs.find(s => s.id === id);
-    const playing = data.nowPlaying?.songId === id;
-    const impact = song?.played ? '這首本輪已演奏。加票會計入排行，但不會再排為下一首。'
+    const playing = !!data.nowPlaying && data.nowPlaying.songId === id;
+    const impact = song && song.played ? '這首本輪已演奏。加票會計入排行，但不會再排為下一首。'
       : playing ? '這首正在演出。加票會計入排行，不會自動安排重播。'
-      : !song?.playable ? '這首還在等補檔。加票會計入排行，補檔後才能演奏。' : '';
+      : !(song && song.playable) ? '這首還在等補檔。加票會計入排行，補檔後才能演奏。' : '';
     setText($('voteImpact'),impact);
     $('voteImpact').hidden = !impact;
-    setText($('allVotes'),(song?.votes || 0)+' 票');
+    setText($('allVotes'),(song && song.votes || 0)+' 票');
     setText($('yours'),(data.myVotes[id]||0)+' 票');
     // 還有兩票以上才需要選。票數變動時，超出餘票的選擇改回一票。
     const amounts = [...$('voteAmount').querySelectorAll('input')];
@@ -318,14 +319,14 @@
       : busy ? '正在核對最新票數。' : '請確認已連上攤位 Wi-Fi，會自動重連。');
   }
   function render(){
-    const empty = !data?.songs.length;
+    const empty = !data || !data.songs.length;
     document.querySelector('.controls').hidden = empty;
     document.querySelector('.quota').hidden = empty || !clientId;
     $('browse').hidden = empty;
     $('mine').hidden = !clientId;
     $('browse').querySelectorAll('[data-list]').forEach(b=>b.setAttribute('aria-pressed', b.dataset.list === filter));
     if(empty) showOptions(false);
-    const direct = !$('checkFirst').checked && data?.remaining && clientId;
+    const direct = !$('checkFirst').checked && data && data.remaining && clientId;
     $('quick').hidden = !direct;
     $('options').classList.toggle('changed', !!direct || locked);
     renderOffline();
@@ -352,8 +353,8 @@
     $('dots').style.display = checkVote ? 'none' : '';
     $('dots').innerHTML = '<i></i>'.repeat(remaining) + '<i class="used"></i>'.repeat(maxVotes - remaining);
     $('now').hidden = !nowPlaying;
-    $('now').classList.toggle('paused',nowPlaying?.phase === 'paused');
-    const phase = {loading:'準備中',countdown:'倒數中',paused:'已暫停'}[nowPlaying?.phase] || '演奏中';
+    $('now').classList.toggle('paused',!!nowPlaying && nowPlaying.phase === 'paused');
+    const phase = {loading:'準備中',countdown:'倒數中',paused:'已暫停'}[nowPlaying && nowPlaying.phase] || '演奏中';
     setText($('phase'), phase);
     setText($('nowTitle'), nowPlaying ? nowPlaying.title : '');
     $('search').disabled = !songs.length;
@@ -373,13 +374,14 @@
     list.classList.toggle('direct', !!direct);
     const focus = document.activeElement;
     const buttons = new Map(Array.from(list.querySelectorAll('button.song'), b => [b.dataset.id,b]));
-    const leader = nextPlayable(songs, nowPlaying?.songId);
+    const playingId = nowPlaying && nowPlaying.songId;
+    const leader = nextPlayable(songs, playingId);
     const ranks = new Map([...songs].sort(compareSongs).map((s,i) => [s.id, i+1]));
     const ranked = songs.some(s => s.votes);      // 零票時沒有名次
     let shown = 0;
     songs.forEach(s => {
       const rank = ranks.get(s.id);
-      if(filter === 'next' && (s.played || !s.playable || s.id === nowPlaying?.songId)) return;
+      if(filter === 'next' && (s.played || !s.playable || s.id === playingId)) return;
       if(filter === 'mine' && !myVotes[s.id]) return;
       if(!s.title.toLowerCase().includes(query)) return;
       let btn = buttons.get(s.id);
@@ -393,7 +395,7 @@
           + '<span class="v"><b></b>票</span><span class="add" aria-hidden="true">+</span>';
       }
       const mine = myVotes[s.id] || 0;
-      const playing = nowPlaying?.songId === s.id;
+      const playing = playingId === s.id;
       btn.className = 'song' + (mine ? ' voted' : '') + (rank<=3 ? ' top' : '')
         + (s === leader && s.votes ? ' lead' : '') + (!playing && s.played ? ' played' : '');
       btn.classList.toggle('resolved', playing || !!s.played || !s.playable);
@@ -438,7 +440,7 @@
     setText($('total'), query || filter !== 'all' ? shown + ' / ' + songs.length + ' 首' : songs.length + ' 首');
     if(!shown){
       const kind = !songs.length ? 'empty' : query ? 'miss' : filter;
-      if(list.firstElementChild?.dataset.kind !== kind){
+      if(!list.firstElementChild || list.firstElementChild.dataset.kind !== kind){
         list.innerHTML = kind === 'mine'
           ? '<div class="empty" data-kind="mine">本輪還沒投票<p>投票後可以在這裡查看每首歌投了幾票。</p><button data-show-all>看全部歌曲</button></div>'
           : kind === 'next' ? '<div class="empty" data-kind="next">目前沒有待演奏的可播歌曲<p>還是可以為喜歡的歌曲加票。</p><button data-show-all>看全部歌曲</button></div>'
@@ -523,7 +525,7 @@
       const keepOrder = data && data.roundId === next.roundId && (locked || touching || orderTimer);
       if(keepOrder){
         const order = new Map(data.songs.map((song,i) => [song.id,i]));
-        next.songs.sort((a,b) => (order.get(a.id) ?? Infinity) - (order.get(b.id) ?? Infinity));
+        next.songs.sort((a,b) => (order.has(a.id) ? order.get(a.id) : Infinity) - (order.has(b.id) ? order.get(b.id) : Infinity));
       }
       data = next;
       if(!keepOrder) sortSongs();
@@ -574,6 +576,11 @@
     // 剛投完的短時間內不再接受同一顆 +1，連點不會多用一票。
     if(direct && btn.classList.contains('just')){ toast('這票已投出，稍等再投下一票'); return; }
     if(!direct && clientId && !offline && data.remaining){
+      // 沒有原生對話框的舊手機，改用瀏覽器確認框投一票。
+      if(!$('voteDialog').showModal){
+        if(window.confirm('投一票給「'+title+'」？送出後無法撤回。')) cast(songId, title);
+        return;
+      }
       chosen = {songId, title, round:data.roundId};
       $('voteTitle').textContent = '投給「'+title+'」？';
       $('voteAmount').querySelector('input').checked = true;

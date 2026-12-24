@@ -57,3 +57,16 @@ test('一次投多票不會超過餘票，超過時整筆不計', t => {
   assert.equal(store.voteCount('a'), 2);
   assert.deepEqual(store.vote('a', 'viewer'), { ok: true, remaining: 0 });
 });
+
+test('連續清票不會蓋掉仍可復原的一輪，空的一輪沒有可復原的內容', t => {
+  const store = createStore(t);
+  store.resetRound();
+  assert.equal(store.undoLeft(), 0);
+  store.vote('a', 'viewer');
+  store.resetRound();
+  store.resetRound();
+  assert.ok(store.undoLeft() > 0);
+  assert.equal(store.undoReset(store.roundId), true);
+  assert.equal(store.voteCount('a'), 1);
+  assert.equal(store.undoLeft(), 0);
+});

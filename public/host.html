@@ -1176,7 +1176,8 @@
     return dev.earOnly && dev.test && dev.test.length === 1 && dev.test[0][0] === 'ok';
   }
   function guideChecked(){ return tonesSent() || earSent(); }
-  function loadDevices(askPermission){
+  var defaultSig = null;
+  function loadDevices(askPermission, changed){
     var md = navigator.mediaDevices;
     if(!md || !md.enumerateDevices){ renderDevStatus(); return Promise.resolve(false); }
     var pre = askPermission && md.getUserMedia
@@ -1193,6 +1194,13 @@
       dev.none = !outs.length;
       dev.noLabels = !!outs.length && outs.every(function(d){ return !d.label; });
       if(!dev.noLabels && !dev.none){ dev.perm = ''; dev.denied = false; }
+      // 導唱跟著系統預設輸出時，耳機中斷只會讓預設改去別處。無法辨認是否改變時，一律先靜音再核對。
+      var def = outs.find(function(d){ return d.deviceId === 'default'; }), sig = def && def.label ? def.label+'|'+def.groupId : '';
+      if(changed && audA.sinkId && !audB.sinkId && !(sig && sig === defaultSig) && !muted()){
+        dev.guideLost = dev.defaultMoved = true;
+        toggleMute(true);
+      }
+      defaultSig = sig;
       // 耳機移除時，先關閉導唱才可切回預設輸出。
       var guideId = audB.sinkId || load('host.devB');
       if(guideId && !outs.some(function(d){ return d.deviceId === guideId; })){
@@ -1284,11 +1292,11 @@
     $('routeShortcut').hidden = !live;
     var backing = phase === 'paused' ? ' · 已暫停' : phase !== 'playing' ? ''
       : buffering ? ' · 緩衝中' : cur && !cur.hasInst ? ' · MV 原聲繼續' : ' · 伴奏繼續';
-    var label = dev.guideLost ? (same ? '耳機中斷\n導唱已靜音' : '耳機已接回\n導唱仍靜音')+backing
+    var label = dev.guideLost ? (same ? '耳機中斷\n導唱已靜音' : dev.defaultMoved ? '預設輸出改變\n導唱已靜音' : '耳機已接回\n導唱仍靜音')+backing
       : retry ? '導唱載入失敗'+backing
       : unsafe ? '共用輸出，導唱可能外放' : live ? '共用輸出，導唱會外放' : noGuide && !lostTrack ? status : '導唱 · '+status;
     // 手機只留結論，伴奏狀態已在曲名上方。
-    setText($('routeKind'), !compact.matches ? label : dev.guideLost ? (same ? '耳機中斷 · 靜音' : '耳機接回 · 靜音')
+    setText($('routeKind'), !compact.matches ? label : dev.guideLost ? (same ? '耳機中斷 · 靜音' : dev.defaultMoved ? '輸出改變 · 靜音' : '耳機接回 · 靜音')
       : retry ? '導唱載入失敗' : live ? '導唱'+(unsafe ? '可能外放' : '會外放') : label);
     return unsafe;
   }
@@ -1408,6 +1416,7 @@
     if(!$('devTest')._busy) setText($('devTest'), shared ? '分流後可測試' : cur ? (dev.guideLost ? (readyToRestore ? '再測耳機' : '只測耳機') : '停止後可測試') : readyToRestore || dev.confirmed ? '再測一次' : '測試兩路');
     if(dev.guideLost) add(sharedOutput() ? 'err' : 'warn',sharedOutput() ? '耳機已中斷，導唱已靜音。'+(missing ? '接回耳機後，按下方按鈕重新讀取。' : '請接回耳機並選擇不同輸出。') : readyToRestore
       ? earSent() ? '導唱仍靜音。剛才的高音只在耳機聽到嗎？' : '導唱仍靜音。低音在音響、高音在耳機嗎？'
+      : dev.defaultMoved ? '系統預設輸出可能已改變，導唱已靜音。請確認高音只在耳機，或把導唱改選耳機。'
       : cur ? '耳機已接回，導唱仍靜音。送一聲短音到耳機核對，伴奏不中斷。'
       : '耳機已接回，導唱仍靜音。請先測試音響和耳機。');
     var quiet = muted() || !$('volB').valueAsNumber;
@@ -1512,6 +1521,7 @@
     $('dev'+k).addEventListener('change', function(){
       routeAccepted = false;
       save('host.dev'+k, this.value); save('host.dev'+k+'.label', this.options[this.selectedIndex].text);
+      if(k === 'B') dev.defaultMoved = false;
       clearSoundCheck(); dev['miss'+k] = ''; applySinks();
     });
   });
@@ -1534,7 +1544,7 @@
     }
   });
   if(navigator.mediaDevices && navigator.mediaDevices.addEventListener)
-    navigator.mediaDevices.addEventListener('devicechange', function(){ clearSoundCheck(); routeAccepted = false; loadDevices(false); });
+    navigator.mediaDevices.addEventListener('devicechange', function(){ clearSoundCheck(); routeAccepted = false; loadDevices(false, true); });
   loadDevices(false);
 
   // 測試音:兩路各嗶一聲，確認接線
@@ -1714,16 +1724,17 @@
   function sendShow(path, body, valid, failed){
     showQ = showQ.then(function(){ if(valid()) return api(path, body); }).catch(function(e){ if(failed) failed(e); });
   }
-  function sendNow(finishedId){
+  // clearId 是這次要從看板清掉的歌，stoppedId 是仍可標為已演奏的歌。取消改播時兩者不同。
+  function sendNow(finishedId, clearId){
     var id = cur ? cur.id : null, roundId = state && state.roundId, my = take;
     pendingNow = null;
     if(state) state.nowPlaying = cur ? { songId:cur.id, title:cur.title } : null;
     var stoppedId = !id && !finishedId && lastStop ? lastStop.id : undefined;
-    sendShow('/api/nowplaying', { songId:id, phase:phase, finishedId:finishedId, stoppedId:stoppedId, roundId:roundId }, function(){
+    sendShow('/api/nowplaying', { songId:id, phase:phase, finishedId:finishedId, clearId:clearId, stoppedId:stoppedId, roundId:roundId }, function(){
       return finishedId || my === take;
     }, function(e){
       if(my !== take) return;
-      if(e.offline) pendingNow = { roundId:roundId, finishedId:finishedId };
+      if(e.offline) pendingNow = { roundId:roundId, finishedId:finishedId, clearId:clearId };
       else toast('看板沒有更新：'+e.message, true);
     });
     if(finishedId) showQ = showQ.then(function(result){
@@ -1782,7 +1793,7 @@
 
   function setPhase(p){
     if(phase !== p){
-      if(p==='playing') lastStop = null;
+      if(p==='playing'){ lastStop = null; ratePreset = false; }
       clearTimeout(stopArmed); stopArmed = 0;
       phase = p;
       setText($('live'), cur ? ({ loading:'載入 ', countdown:'倒數中 ', playing:'演奏中 ', paused:'已暫停 ' }[p]||'')+cur.title : '已停止'+(lastStop ? '，已保留 '+fmt(lastStop.time) : ''));
@@ -1801,7 +1812,7 @@
     if(cur.guide === 'ok') audB.src = '/media/' + song.id + '/vocal';
     else { audB.removeAttribute('src'); audB.load(); }
     audA.preservesPitch = true; audB.preservesPitch = true;
-    setRate(rate, true);
+    setRate(ratePreset ? rate : 1, true);
     loopA = loopB = null; loopOn = false; renderLoop(); renderBar(0,0);
     $('afterSong').hidden = true;
     setPhase('loading');
@@ -1991,6 +2002,7 @@
       if(restore && undoStop === restore && !cur && !lastStop && !state.nowPlaying
           && songs.some(function(s){ return s.id === id && s.playable && s.title === restore.saved.title; })){
         lastStop = restore.saved;
+        setRate(lastStop.rate, true);
         undoStop = null;
         $('search').value = '';
         selId = id;
@@ -2042,6 +2054,7 @@
     if(!saved || cur || lastStop || saved.roundId !== state.roundId || played.has(saved.id)) return;
     if(!songs.some(function(s){ return s.id === saved.id && s.title === saved.title && s.playable; })) return;
     lastStop = saved; selId = saved.id;
+    setRate(saved.rate || 1, true);
     $('afterSong').dataset.song = saved.id;
     toast('已接回重新整理前的進度 '+fmt(saved.time));
   }
@@ -2085,6 +2098,7 @@
         if(saved !== lastStop || cur || round !== state.roundId) return '演奏狀態已變更';
         if(undoMarks.has(saved.id)) undoStop = { saved:saved, markId:undoMarks.get(saved.id) };
         lastStop = null;
+        setRate(1, true);
         $('search').value = '';
         showResult(saved.title, chosen);
         return '';      // 播放列上方已顯示結果與復原
@@ -2148,12 +2162,14 @@
   function stopAll(finishedId){
     take++; cancelCountdown(); pendingPlay = null; dragging = false; buffering = false;
     if($('gesture').open) $('gesture').close();
+    var clearId = cur ? cur.id : undefined;
     cur = null;
     audA.pause(); audB.pause();
     audA.removeAttribute('src'); audB.removeAttribute('src'); audA.load(); audB.load();
     loopA = loopB = null; loopOn = false;
     renderLoop(); renderBar(0,0);
-    sendNow(finishedId);
+    if(lastStop) setRate(lastStop.rate, true); else if(!ratePreset) setRate(1, true);
+    sendNow(finishedId, clearId);
     pushTransport();
     if(lastStop) $('afterSong').hidden = false;
     setPhase('idle');
@@ -2168,6 +2184,7 @@
       : code === 2 ? '載入到一半中斷了。'
       : '請檢查檔案。';
     failedSongs.add(song.id);
+    if((phase === 'playing' || phase === 'paused') && audA.currentTime > 0) lastStop = stopPoint();
     stopAll();
     var other = nextSong();
     if(other && !lastStop){
@@ -2213,7 +2230,9 @@
     return Math.max(0, Math.min(target, Math.max(0, audB.duration - .05)));
   }
 
+  var ratePreset = false;      // 待機時先調好的速度才帶進下一首
   function setRate(r, silent){
+    if(!silent) ratePreset = !cur && !lastStop;
     rate = Math.max(.6, Math.min(1, Math.round(r*100)/100));
     audA.defaultPlaybackRate = audB.defaultPlaybackRate = rate;
     audA.playbackRate = rate; audB.playbackRate = rate;
@@ -2271,7 +2290,7 @@
   function setMute(on, silent){
     if(testAudio) clearSoundCheck();
     $('muteB').classList.toggle('on', on);
-    if(!on) dev.guideLost = false;
+    if(!on) dev.guideLost = dev.defaultMoved = false;
     else routeAccepted = false;
     setText($('muteB'),on ? '解除靜音' : '靜音導唱');
     applyVols();
@@ -2425,6 +2444,7 @@
     setAttr($('bar'), 'aria-disabled', !canSeek());
     $('bar').tabIndex = canSeek() ? 0 : -1;
     deck.toggleAttribute('data-idle', !cur && !resume && !other);
+    $('rateBadge').hidden = rate === 1 || (!cur && !!lastStop && !canResume());      // 保留的速度只屬於停下的那首
     var notes = [];
     if(sel && sel.hasVideo && !sel.hasInst) notes.push('音響將播放含人聲的 MV 原聲，導唱靜音不會移除原聲。');
     if(cur && !cur.hasInst) notes.push('無伴奏檔，改放 MV 原聲（含人聲）');
@@ -2711,6 +2731,7 @@
     var firstState = !state;
     if(state && state.roundId !== s.roundId){
       dismissFinish('已換輪，取消上輪的完成確認');
+      if(lastStop && !cur) setRate(1, true);
       played.clear(); undoMarks.clear(); lastStop = undoStop = null;
       $('afterSong').hidden = true;
     }
@@ -2743,7 +2764,7 @@
     // 舊輪的曲終或停止都不能覆蓋新一輪的播放狀態。
     if(pendingNow && pendingNow.roundId !== s.roundId) pendingNow = null;
     if(pendingNow || (back && cur && (!s.nowPlaying || s.nowPlaying.songId !== cur.id))){
-      sendNow(pendingNow && pendingNow.finishedId);
+      if(pendingNow && !cur) sendNow(pendingNow.finishedId, pendingNow.clearId); else sendNow(pendingNow && pendingNow.finishedId);
       if(cur) pushTransport(true);
     }
     if(firstState) restoreStop();
@@ -2870,11 +2891,12 @@
   $('addBtn').addEventListener('click', function(){ addSong(''); });
   $('resetBtn').addEventListener('click', function(){
     var n = totalVotes();
+    var round = state && state.roundId;
     var effect = cur ? '「'+cur.title+'」會繼續播放。' : lastStop ? '「'+lastStop.title+'」保留的 '+fmt(lastStop.time)+' 進度會清除。' : '';
     ask({ title:'結束這一輪並清票？', body:'目前'+(n ? '共 '+n+' 票，清掉後 2 分鐘內可復原' : '還沒有票')+'。觀眾的 '+((state&&state.maxVotes)||3)+' 票額度會重置'+(played.size ? '，已演奏標記也會清除' : '')+'。'+effect,
       ok:'清票，開新一輪', danger:true,
-      run:function(){ return api('/api/round/reset').then(function(res){
-        undoRound = n || played.size ? { id:res.roundId, until:Date.now() + res.undoMs } : null;
+      run:function(){ return api('/api/round/reset', {roundId:round}).then(function(res){
+        undoRound = res.undoMs > 0 ? { id:res.roundId, until:Date.now() + res.undoMs } : null;
         keepUndoRound();
         renderUndoRound();
         return '已開新的一輪';
@@ -3027,7 +3049,7 @@
   window.addEventListener('pagehide', function(){
     var saved = cur && (phase === 'playing' || phase === 'paused') ? stopPoint() : lastStop;
     try{ if(saved) sessionStorage.setItem('host.stopped', JSON.stringify(saved)); else sessionStorage.removeItem('host.stopped'); }catch(e){}
-    if(cur && navigator.sendBeacon) navigator.sendBeacon('/api/nowplaying', new Blob([JSON.stringify({songId:null,roundId:state.roundId,stoppedId:cur.id})],{type:'application/json'}));
+    if(cur && navigator.sendBeacon) navigator.sendBeacon('/api/nowplaying', new Blob([JSON.stringify({songId:null,roundId:state.roundId,clearId:cur.id,stoppedId:saved ? saved.id : undefined})],{type:'application/json'}));
   });
   window.addEventListener('pageshow', function(e){ if(e.persisted && cur) sendNow(); });
 })();

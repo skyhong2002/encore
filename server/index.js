@@ -193,18 +193,20 @@ app.post('/api/nowplaying', (req, res) => {
   const { songId } = req.body || {};
   let markId;
   if (!songId) {
-    const { finishedId, roundId } = req.body || {};
+    // clearId 是要從看板清掉的歌，和目前播放的不同就不動。stoppedId 只記錄仍可標為已演奏的歌。
+    const { finishedId, clearId, stoppedId: stopped, roundId } = req.body || {};
     if ((roundId !== undefined && roundId !== store.roundId) ||
-        (req.body?.stoppedId && req.body.stoppedId !== nowPlaying?.songId)) {
+        (clearId && nowPlaying && clearId !== nowPlaying.songId)) {
       return res.json({ ok: true, nowPlaying });
     }
     if (finishedId) {
-      if (finishedId !== nowPlaying?.songId || roundId === undefined) {
+      // 伺服器重啟後不記得正在播什麼，仍接受同一輪補送的曲終。
+      if (roundId === undefined || (nowPlaying ? finishedId !== nowPlaying.songId : !library.get(finishedId))) {
         return res.json({ ok: true, nowPlaying });
       }
       markId = store.markPlayed(finishedId, { finished: true });
     }
-    stoppedId = req.body?.stoppedId || null;
+    stoppedId = stopped || null;
     nowPlaying = null;
   } else {
     const song = library.get(songId);
@@ -267,10 +269,14 @@ app.post('/api/rescan', (req, res) => {
 });
 
 app.post('/api/round/reset', (req, res) => {
+  const { roundId } = req.body || {};
+  if (roundId !== undefined && roundId !== store.roundId) {
+    return res.status(409).json({ ok: false, error: '已經開了新的一輪，這次沒有再清票。' });
+  }
   store.resetRound();
   stoppedId = null;
   broadcastState();
-  res.json({ ok: true, roundId: store.roundId, undoMs: UNDO_RESET_MS });
+  res.json({ ok: true, roundId: store.roundId, undoMs: store.undoLeft() });
 });
 
 app.post('/api/round/undo', (req, res) => {
