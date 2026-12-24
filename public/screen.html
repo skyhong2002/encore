@@ -216,11 +216,11 @@
     .ov-board :is(.playingMark,.played,.unplayed){grid-column:2; grid-row:2}
     .overlay{gap:2vh}
     .ov-qr{gap:.7vh}
-    .ov-qr img{width:min(21vw,27vh)}
+    .ov-qr img{width:min(24vw,32vh)}
   }
   @media(min-aspect-ratio:1001/1000) and (min-height:521px){
     .overlay:has(.dense .long){gap:1.2vh}
-    .overlay:has(.dense .long) .ov-qr img{width:min(21vw,25vh)}
+    .overlay:has(.long) .ov-qr img{width:min(22vw,28vh)}
     .ov-board ol.rank.dense:has(.long) li{font-size:clamp(12px,min(1.9vw,2.78vh),48px); padding-block:.1em}
   }
   @media(max-height:520px) and (orientation:landscape){
