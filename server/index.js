@@ -5,7 +5,7 @@ const path = require('path');
 const express = require('express');
 const QRCode = require('qrcode');
 const { Library, cleanTitle } = require('./library');
-const { Store, MAX_VOTES_PER_CLIENT } = require('./state');
+const { Store, MAX_VOTES_PER_CLIENT, UNDO_RESET_MS } = require('./state');
 
 const ROOT = path.resolve(__dirname, '..');
 const PORT = parseInt(process.env.PORT || '8080', 10);
@@ -55,18 +55,23 @@ const library = new Library({
 const store = new Store({ file: DATA_FILE });
 
 // 播放中狀態(記憶體;重啟後回待機)
+let wifiName = process.env.WIFI_NAME || '';
+let screenConnections = 0;
 let nowPlaying = null;   // { songId, title, startedAt }
+let stoppedId = null;
 let transport = { songId: null, position: 0, playing: false, rate: 1, at: Date.now() };
 let countdown = null;    // { n, at }
 
 function songsWithVotes() {
-  return library.list().map((s) => ({ ...s, votes: store.voteCount(s.id) }));
+  return library.list().map((s) => ({ ...s, votes: store.voteCount(s.id), played: store.played.has(s.id), canUndo: store.playedMarks.has(s.id) }));
 }
 
 function snapshot() {
   const songs = songsWithVotes();
   return {
     group: GROUP_NAME,
+    wifiName,
+    screenConnected: screenConnections > 0,
     roundId: store.roundId,
     maxVotes: MAX_VOTES_PER_CLIENT,
     songs,
@@ -126,18 +131,28 @@ app.get('/api/events', (req, res) => {
     'X-Accel-Buffering': 'no',
   });
   res.write('retry: 1000\n\n');
+  const isScreen = req.query.view === 'screen';
+  if (isScreen && ++screenConnections === 1) broadcastState();
   bus.add(res);
   sseSend(res, 'state', snapshot());
   sseSend(res, 'sync', transport);
   const ka = setInterval(() => { try { res.write(': ping\n\n'); } catch (e) {} }, 15000);
-  req.on('close', () => { clearInterval(ka); bus.delete(res); });
+  req.on('close', () => {
+    clearInterval(ka);
+    bus.delete(res);
+    if (isScreen && --screenConnections === 0) broadcastState();
+  });
 });
 
 app.post('/api/vote', (req, res) => {
-  const { songId, clientId } = req.body || {};
+  const { songId, clientId, roundId, count = 1 } = req.body || {};
+  if (roundId !== undefined && roundId !== store.roundId) {
+    return res.status(409).json({ ok:false, error:'已換輪，這票沒有送出。請重新點歌。' });
+  }
   if (!songId || !clientId) return res.status(400).json({ ok: false, error: 'songId 與 clientId 必填' });
+  if (!Number.isInteger(count) || count < 1 || count > MAX_VOTES_PER_CLIENT) return res.status(400).json({ ok: false, error: '票數不正確，請重新選擇。' });
   if (!library.get(songId)) return res.status(404).json({ ok: false, error: '查無此曲' });
-  const result = store.vote(String(songId), String(clientId));
+  const result = store.vote(String(songId), String(clientId), count);
   broadcastState();
   res.json({ ...result, votes: store.voteCount(songId), roundId: store.roundId });
 });
@@ -148,8 +163,10 @@ app.get('/api/votes', (req, res) => {
   res.json({
     roundId: store.roundId,
     maxVotes: MAX_VOTES_PER_CLIENT,
+    group: GROUP_NAME,
+    myVotes: clientId ? store.clientVotes.get(clientId) || {} : {},
     remaining: clientId ? store.remaining(clientId) : MAX_VOTES_PER_CLIENT,
-    songs: songs.map((s) => ({ id: s.id, title: s.title, votes: s.votes, playable: s.playable })),
+    songs: songs.map((s) => ({ id: s.id, title: s.title, votes: s.votes, playable: s.playable, played: s.played })),
     nowPlaying,
     countdown,
   });
@@ -162,26 +179,65 @@ app.post('/api/transport', (req, res) => {
     songId: b.songId || null,
     position: Number(b.position) || 0,
     playing: !!b.playing,
+    phase: b.playing ? 'playing' : ['loading','countdown'].includes(b.phase) ? b.phase : 'paused',
     rate: Number(b.rate) || 1,
     seek: !!b.seek,
     at: Date.now(),
   };
+  if (nowPlaying && transport.songId === nowPlaying.songId) nowPlaying.phase = transport.phase;
   broadcast('sync', transport);
   res.json({ ok: true });
 });
 
 app.post('/api/nowplaying', (req, res) => {
   const { songId } = req.body || {};
+  let markId;
   if (!songId) {
+    // clearId 是要從看板清掉的歌，和目前播放的不同就不動。stoppedId 只記錄仍可標為已演奏的歌。
+    const { finishedId, clearId, stoppedId: stopped, roundId } = req.body || {};
+    if ((roundId !== undefined && roundId !== store.roundId) ||
+        (clearId && nowPlaying && clearId !== nowPlaying.songId)) {
+      return res.json({ ok: true, nowPlaying });
+    }
+    if (finishedId) {
+      // 伺服器重啟後不記得正在播什麼，仍接受同一輪補送的曲終。
+      if (roundId === undefined || (nowPlaying ? finishedId !== nowPlaying.songId : !library.get(finishedId))) {
+        return res.json({ ok: true, nowPlaying });
+      }
+      markId = store.markPlayed(finishedId, { finished: true });
+    }
+    stoppedId = stopped || null;
     nowPlaying = null;
   } else {
     const song = library.get(songId);
     if (!song) return res.status(404).json({ ok: false, error: '查無此曲' });
-    nowPlaying = { songId, title: song.title, startedAt: Date.now() };
+    const phase = ['loading', 'countdown', 'paused'].includes(req.body.phase) ? req.body.phase : 'playing';
+    stoppedId = null;
+    nowPlaying = { songId, title: song.title, startedAt: Date.now(), phase };
   }
   countdown = null;
   broadcastState();
-  res.json({ ok: true, nowPlaying });
+  res.json({ ok: true, nowPlaying, markId });
+});
+
+// 提早收尾只記錄正在播放或剛停止的曲目，不開新輪，也不改動播放或票數。
+app.post('/api/played', (req, res) => {
+  const { songId, roundId } = req.body || {};
+  if (roundId !== store.roundId || !songId || (songId !== stoppedId && songId !== nowPlaying?.songId) || !library.get(songId)) {
+    return res.status(409).json({ ok: false, error: '輪次或播放曲目已變更，請重新確認。' });
+  }
+  const markId = store.markPlayed(songId);
+  if (markId) broadcastState();
+  res.json({ ok: true, markId });
+});
+
+app.post('/api/played/undo', (req, res) => {
+  const { songId, roundId, markId } = req.body || {};
+  if (!store.undoPlayed(songId, roundId, markId)) {
+    return res.status(409).json({ ok: false, error: '這筆演奏紀錄已變更，無法復原。' });
+  }
+  broadcastState();
+  res.json({ ok: true });
 });
 
 app.post('/api/countdown', (req, res) => {
@@ -191,6 +247,21 @@ app.post('/api/countdown', (req, res) => {
   res.json({ ok: true });
 });
 
+// 只允許演出電腦設定要公開顯示的網路名稱，重啟後回到啟動設定。
+app.post('/api/wifi-name', (req, res) => {
+  const local = ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress);
+  if (!local || !['localhost', '127.0.0.1', '[::1]'].includes(req.hostname) || !req.is('application/json')) {
+    return res.status(403).json({ ok:false, error:'請在演出電腦以 localhost 開啟控制台。' });
+  }
+  const name = req.body?.name;
+  if (typeof name !== 'string' || /[\x00-\x1f\x7f]/.test(name) || Buffer.byteLength(name) > 32) {
+    return res.status(400).json({ ok:false, error:'請輸入有效的 Wi-Fi 名稱，最多 32 位元組。' });
+  }
+  wifiName = name;
+  broadcastState();
+  res.json({ ok:true });
+});
+
 app.post('/api/rescan', (req, res) => {
   library.scan();
   broadcastState();
@@ -198,7 +269,20 @@ app.post('/api/rescan', (req, res) => {
 });
 
 app.post('/api/round/reset', (req, res) => {
+  const { roundId } = req.body || {};
+  if (roundId !== undefined && roundId !== store.roundId) {
+    return res.status(409).json({ ok: false, error: '已經開了新的一輪，這次沒有再清票。' });
+  }
   store.resetRound();
+  stoppedId = null;
+  broadcastState();
+  res.json({ ok: true, roundId: store.roundId, undoMs: store.undoLeft() });
+});
+
+app.post('/api/round/undo', (req, res) => {
+  if (!store.undoReset((req.body || {}).roundId)) {
+    return res.status(409).json({ ok: false, error: '已超過復原時間，上一輪無法恢復。' });
+  }
   broadcastState();
   res.json({ ok: true, roundId: store.roundId });
 });

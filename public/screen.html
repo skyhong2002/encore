@@ -13,102 +13,269 @@
   *{box-sizing:border-box; margin:0; padding:0;}
   html,body{height:100%; background:var(--bg); color:var(--ink); overflow:hidden;
     font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Helvetica Neue",sans-serif;
-    cursor:none;}
+    cursor:default;}
   /* 底層氛圍光暈 */
   .aura{position:fixed; inset:0; pointer-events:none; z-index:0;
     background:
       radial-gradient(1100px 700px at 12% 8%, rgba(255,138,61,.16), transparent 60%),
       radial-gradient(1000px 800px at 92% 92%, rgba(80,120,255,.16), transparent 62%);}
 
-  /* ---------- 待機畫面 ---------- */
-  #standby{position:fixed; inset:0; z-index:2; display:grid;
-    grid-template-columns:1.05fr .95fr; align-items:center; gap:3vw; padding:4.5vh 4vw;
-    transition:opacity .5s ease; }
-  .left{display:flex; flex-direction:column; justify-content:center; gap:2.2vh; min-width:0;}
-  .kicker{display:inline-flex; align-items:center; gap:.6em; align-self:flex-start;
-    font-size:clamp(16px,1.9vw,30px); font-weight:800; letter-spacing:.22em;
-    color:var(--accent); border:2px solid rgba(255,201,77,.45); border-radius:999px;
-    padding:.5em 1.15em; background:rgba(255,201,77,.08);}
-  h1.big{font-size:clamp(52px,8.4vw,168px); line-height:.98; font-weight:900; letter-spacing:-.02em;
-    background:linear-gradient(96deg,#fff 12%,var(--accent) 58%,var(--accent2) 100%);
-    -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent;
-    text-shadow:0 0 80px rgba(255,180,60,.18);}
-  .sub{font-size:clamp(20px,2.5vw,44px); font-weight:700; color:var(--ink); opacity:.95;}
-  .sub em{font-style:normal; color:var(--accent);}
-  .group{font-size:clamp(17px,1.9vw,34px); color:var(--dim); font-weight:600; letter-spacing:.09em;}
+  #standby{position:fixed; inset:0; z-index:2; display:grid; grid-template-columns:1fr 1.1fr;
+    align-items:center; gap:5vw; padding:5vh 5vw; transition:opacity .5s ease; overflow:auto}
+  .left,.right,.qrwrap{display:flex; flex-direction:column; min-width:0; align-items:center}
+  .left{gap:2.6vmin; text-align:center}
+  .group{display:flex; align-items:center; gap:.6em; font-size:clamp(16px,2.5vmin,36px);
+    font-weight:650; letter-spacing:.06em; color:#f6deb0; max-width:100%}
+  .group img{width:1.6em}
+  .sub span{white-space:nowrap}
+  #group{overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  h1{font-size:min(6.6vw,10vh); line-height:1.15; font-weight:900; letter-spacing:-.035em;
+    background:linear-gradient(98deg,#fff 12%,var(--accent) 65%,var(--accent2));
+    -webkit-background-clip:text; background-clip:text; color:transparent}
+  .sub{font-size:clamp(15px,2.7vmin,42px); font-weight:600; margin-top:.45em}
+  .qrwrap{gap:1.45vmin; max-width:100%}
+  .qrcard{background:white; padding:1em; font-size:min(2.6vw,3.6vh); border-radius:.8em; line-height:0;
+    box-shadow:0 0 0 4px rgba(255,201,77,.32), 0 18px 70px #0006}
+  .qrcard img{display:block; width:min(27vw,37vh); aspect-ratio:1}
+  .qrwrap :is(.qrhint,.network){font-size:clamp(16px,3.1vmin,46px); font-weight:750; color:var(--accent)}
+  .url{font:600 clamp(14px,2.15vmin,32px)/1.25 ui-monospace,Menlo,monospace;
+    color:#b0c0dc; overflow-wrap:anywhere; max-width:100%}
+  .board{width:100%; padding:2.8vmin; border:1px solid #35405a; border-radius:3vmin;
+    background:linear-gradient(135deg,#1b2233e8,#101727e8)}
+  .board h2{display:flex; justify-content:space-between; align-items:center; gap:1em;
+    font-size:clamp(18px,3.35vmin,52px); letter-spacing:.04em; margin:0 .25em 2.2vmin}
+  .rid{font-size:.72em; color:#afbed9; font-weight:600; letter-spacing:0}
+  ol.rank{list-style:none; display:grid; gap:.95vmin}
+  ol.rank li{position:relative; display:flex; align-items:center; gap:.85em; padding:.45em .72em;
+    background:#ffffff09; border:1px solid transparent; border-radius:.48em; min-width:0;
+    font-size:clamp(15px,min(2.1vw,3.55vh),54px); line-height:1.3; font-weight:650;
+    font-variant-numeric:tabular-nums; overflow:hidden}
+  ol.rank li .n{flex:0 0 2ch; font-size:.8em; font-weight:750; color:#afbed9}
+  ol.rank li .ti{flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  ol.rank li .vt{font-weight:800; color:var(--accent)}
+  ol.rank li .vt small{font-size:max(.6em,12px); color:#bfcae0; margin-left:.35em}
+  ol.rank li.lead{background:linear-gradient(94deg,#543e1e,#302922); border-color:#916c2b}
+  ol.rank li.lead .n{color:var(--accent)}
+  ol.rank li.bump .vt{animation:bump .55s ease}
+  @keyframes bump{45%{transform:scale(1.15); color:white}}
+  ol.rank li.none{display:block; text-align:center; color:#c2cee6; line-height:1.7; font-size:clamp(15px,2.6vmin,40px)}
+  @media(max-aspect-ratio:1/1){
+    #standby{grid-template-columns:minmax(0,1fr); align-content:safe center; gap:1.8vh; padding:1.5vh 5vw}
+    .left{gap:1.4vh}
+    h1{font-size:min(11vw,6vh)}
+    .sub{font-size:clamp(14px,2.1vh,26px)}
+    .qrwrap{gap:.85vh}
+    .qrcard{font-size:min(4.5vw,2vh)}
+    .qrcard img{width:min(44vw,18vh)}
+    .qrwrap :is(.qrhint,.network){font-size:clamp(16px,2.2vh,32px)}
+    .board h2{font-size:clamp(17px,2.4vh,36px); margin-bottom:1.25vh}
+    #rankBig li{font-size:clamp(14px,min(4.5vw,2.18vh),36px); padding:.26em .6em}
+    #rankBig{gap:.5vh}
+    .board{padding:min(2.6vw,1.4vh)}
+  }
+  @media(max-aspect-ratio:1/1) and (max-height:740px){
+    #standby{gap:1.8vh}
+    .left{display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:8px}
+    .group{align-self:end; justify-content:center; font-size:14px}
+    .left>div:nth-child(2){align-self:start}
+    h1{font-size:min(8vw,5vh); line-height:1.25; text-wrap:balance}
+    .sub{font-size:14px; text-wrap:balance}
+    .qrwrap{grid-column:2; grid-row:1/3; width:41vw; gap:1vh}
+    .qrcard img{width:min(31vw,19vh)}
+    .qrcard{font-size:min(3.4vw,2vh)}
+    .qrwrap :is(.qrhint,.network){font-size:14px}
+    .url{font-size:12px}
+    #rankBig li{font-size:clamp(14px,2.6vh,18px); padding:.3em .55em}
+    #rankBig{gap:.6vh}
+  }
+  @media(max-height:480px) and (orientation:landscape){
+    #standby{padding:4vh 4vw; gap:3vw}
+    .group,.sub,.qrwrap :is(.qrhint,.network),.url{font-size:13px}
+    #rankBig li{font-size:clamp(12px,4vh,17px); padding:.18em .55em}
+    .board h2{font-size:16px}
+  }
 
-  .board{background:var(--panel); border:1px solid var(--line); border-radius:22px;
-    padding:1.6vh 1.6vw; backdrop-filter:blur(8px); min-width:0;}
-  .board h2{font-size:clamp(15px,1.5vw,26px); letter-spacing:.2em; color:var(--dim);
-    font-weight:800; margin-bottom:1vh; display:flex; justify-content:space-between; align-items:center;}
-  .board h2 .rid{font-size:.72em; letter-spacing:.08em; opacity:.6;}
-  ol.rank{list-style:none; display:flex; flex-direction:column; gap:.75vh;}
-  ol.rank li{display:flex; align-items:center; gap:.85vw; padding:.75vh .9vw; border-radius:13px;
-    background:rgba(255,255,255,.045); font-size:clamp(16px,1.78vw,32px); font-weight:700;
-    transition:background .3s ease, transform .3s ease;}
-  ol.rank li .n{flex:0 0 1.75em; text-align:center; font-weight:900; color:var(--dim);
-    font-variant-numeric:tabular-nums;}
-  ol.rank li .ti{flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
-  ol.rank li .vt{flex:0 0 auto; font-weight:900; font-variant-numeric:tabular-nums;
-    color:var(--accent); min-width:2.4em; text-align:right;}
-  ol.rank li .vt small{font-size:.55em; color:var(--dim); font-weight:700; margin-left:.25em;}
-  ol.rank li.lead{background:linear-gradient(94deg,rgba(255,201,77,.24),rgba(255,138,61,.10));
-    border:1px solid rgba(255,201,77,.4);}
-  ol.rank li.lead .n{color:var(--accent);}
-  ol.rank li.bump{animation:bump .55s cubic-bezier(.3,1.5,.5,1);}
-  @keyframes bump{0%{transform:scale(1)}40%{transform:scale(1.045); background:rgba(255,201,77,.3)}100%{transform:scale(1)}}
-  .board .none{color:var(--dim); font-size:clamp(15px,1.5vw,26px); padding:2.4vh 0; text-align:center; line-height:1.8;}
-
-  .qrwrap{display:flex; flex-direction:column; align-items:center; gap:1.6vh; justify-self:center;}
-  .qrcard{background:#fff; padding:1.5vh; border-radius:22px; line-height:0;
-    box-shadow:0 0 0 6px rgba(255,201,77,.28), 0 24px 70px rgba(0,0,0,.6);}
-  .qrcard img{display:block; width:min(30vw,38vh); height:min(30vw,38vh);}
-  .qrhint{font-size:clamp(20px,2.4vw,42px); font-weight:900; color:var(--accent); letter-spacing:.06em;}
-  .url{font-size:clamp(14px,1.35vw,24px); color:var(--dim); font-weight:700;
-    font-family:ui-monospace,SFMono-Regular,Menlo,monospace; word-break:break-all; text-align:center;}
-  .right{display:flex; flex-direction:column; gap:2.4vh; align-items:center; justify-content:center; min-width:0;}
+  #rankBig li.long .ti{display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; white-space:normal;
+    font-size:.86em; overflow-wrap:anywhere; line-height:1.18; text-wrap:balance}
+  #rankBig:has(.long) li{column-gap:.48em}
+  #rankBig:has(.long){gap:.52vmin}
+  #rankBig:has(.long) li{padding-block:.23em}
+  @media(max-width:480px),(max-height:480px){
+    #rankBig:has(.long) li{padding-block:.16em}
+    #rankBig:has(.long) li{column-gap:.3em}
+  }
+  @media(max-height:400px) and (orientation:landscape){
+    #standby{padding-block:2vh}
+    .left{gap:1.5vh}
+    .sub{display:none}
+    .qrwrap{gap:1vh}
+    .qrwrap img{width:34vh}
+  }
+  @media(max-height:620px) and (orientation:portrait){
+    #standby{gap:1vh; padding-block:1vh}
+    .qrwrap{gap:.65vh; width:49vw}
+    .qrwrap :is(.qrhint,.network){font-size:13px}
+    #rankBig li{padding-block:.2em}
+    .qrwrap img{width:min(31vw,18vh)}
+  }
 
   /* ---------- 演出畫面 ---------- */
-  #stage{position:fixed; inset:0; z-index:3; opacity:0; pointer-events:none; transition:opacity .5s ease; background:#000;}
-  #stage.on{opacity:1;}
-  #standby.off{opacity:0; pointer-events:none;}
-  video{position:absolute; inset:0; width:100%; height:100%; object-fit:contain; background:#000;}
-  #novid{position:absolute; inset:0; display:none; align-items:center; justify-content:center; text-align:center;
-    background:radial-gradient(900px 600px at 50% 40%, rgba(255,138,61,.2), #070a12 70%);}
-  #novid.on{display:flex;}
-  #novid div{font-size:clamp(40px,6vw,110px); font-weight:900; line-height:1.2; padding:0 6vw;}
-  #novid small{display:block; font-size:.3em; color:var(--dim); margin-top:1em; letter-spacing:.2em;}
-
-  .overlay{position:absolute; left:0; right:0; bottom:0; z-index:4;
-    display:flex; align-items:flex-end; gap:2vw; padding:3vh 3vw;
-    background:linear-gradient(to top, rgba(4,6,12,.94) 12%, rgba(4,6,12,.72) 55%, transparent 100%);}
-  .ov-main{flex:1; min-width:0;}
+  #stage{position:fixed; inset:0; z-index:3; opacity:0; pointer-events:none; transition:opacity .5s ease;
+    background:var(--bg); display:grid; grid-template-columns:minmax(0,1fr) clamp(29vw,46vh,34vw);
+    grid-template-rows:minmax(0,1fr) auto; grid-template-areas:"media voting" "title voting"}
+  #stage.on{opacity:1}
+  #standby.off{opacity:0; pointer-events:none}
+  video{grid-area:media; width:100%; height:100%; min-height:0; object-fit:contain; background:#000}
+  #novid{grid-area:media; display:none; align-items:center; justify-content:center; text-align:center;
+    background:radial-gradient(ellipse at center,#492c18,#080b13 78%); overflow:hidden}
+  #novid div{font-weight:900; line-height:1.25; padding:0 4vw; overflow-wrap:anywhere; font-size:min(6vw,10vh);
+    display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:5; overflow:hidden}
+  #novid small{display:block; font-size:max(.32em,14px); color:#c2cee6; margin-top:1em; letter-spacing:.15em}
+  #stage.no-video video,#stage.no-video .ov-title{display:none}
+  #stage.no-video #novid{display:flex}
+  #stage.no-video .ov-main{grid-area:media; place-self:start center; padding:5vh 0 0; background:none; z-index:1}
+  #stage.no-video:has(#count.on) .ov-main{visibility:hidden}
+  #stage:not(.no-video) #countTitle span{display:none}
+  #stage.no-video .ov-label{font-size:clamp(16px,3vmin,42px)}
+  .network{white-space:pre-line; overflow-wrap:anywhere; max-width:100%}
+  /* 連網與掃碼分成兩步，QR 上方只放掃碼說明。 */
+  #standby .network,#stage .network{order:-2; color:#dce8ff; background:#1b2942; border:1px solid #5673a8; border-radius:.6em;
+    padding:.28em .8em; line-height:1.35; text-align:center; font-weight:700}
+  .qrwrap .qrhint,.ov-qr span{order:-1}
+  @media(max-aspect-ratio:1/1){
+    #stage.no-video .ov-main{padding-top:2vh}
+  }
+  #pauseSign{grid-area:media; display:none; align-items:center; justify-content:center; gap:.45em; z-index:1;
+    background:#070c19a8; color:#fff4db; font-size:clamp(22px,5.6vmin,96px); font-weight:800; letter-spacing:.05em}
+  #pauseSign::before{content:""; width:.2em; height:.8em; border-inline:.18em solid #ffbb89}
+  #stage.hold:not(.no-video):not(:has(#count.on)) #pauseSign{display:flex}
+  #stage.hold.no-video .ov-label{font-size:clamp(20px,4.6vmin,72px)}
+  #stage.paused .eq i{animation:none; height:.3em}
+  .ov-main{grid-area:title; min-width:0; padding:2.5vh 3vw; background:linear-gradient(100deg,#251e17,#11192c)}
   .ov-label{display:flex; align-items:center; gap:.55em; font-size:clamp(14px,1.5vw,26px);
     font-weight:800; letter-spacing:.24em; color:var(--accent); margin-bottom:.5vh;}
   .eq{display:inline-flex; gap:3px; align-items:flex-end; height:1em;}
   .eq i{width:4.5px; background:var(--accent); border-radius:2px; animation:eq .85s ease-in-out infinite;}
   .eq i:nth-child(2){animation-delay:.14s} .eq i:nth-child(3){animation-delay:.28s} .eq i:nth-child(4){animation-delay:.42s}
   @keyframes eq{0%,100%{height:.22em}50%{height:1em}}
-  .ov-title{font-size:clamp(30px,4.6vw,92px); font-weight:900; line-height:1.06; letter-spacing:-.015em;
-    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
-    text-shadow:0 4px 40px rgba(0,0,0,.9);}
-  .ov-board{flex:0 0 min(30vw,440px); background:var(--panel); border:1px solid var(--line);
-    border-radius:16px; padding:1.1vh 1vw; backdrop-filter:blur(10px);}
-  .ov-board h2{font-size:clamp(11px,1.05vw,18px); letter-spacing:.18em; color:var(--dim); font-weight:800; margin-bottom:.7vh;}
-  .ov-board ol.rank li{font-size:clamp(13px,1.22vw,22px); padding:.45vh .6vw; gap:.6vw;}
-  .ov-qr{flex:0 0 auto; display:flex; flex-direction:column; align-items:center; gap:.7vh;}
-  .ov-qr .qrcard{padding:.7vh; border-radius:12px; box-shadow:0 0 0 3px rgba(255,201,77,.3);}
-  .ov-qr img{width:min(9.5vw,15vh); height:min(9.5vw,15vh);}
-  .ov-qr span{font-size:clamp(11px,1.05vw,19px); font-weight:800; color:var(--accent); letter-spacing:.06em;}
+  .ov-title{font-size:min(4.4vw,6.5vh); font-weight:850; line-height:1.24; overflow-wrap:anywhere;
+    display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden}
+  .overlay{grid-area:voting; display:flex; flex-direction:column-reverse; align-items:center; justify-content:safe center;
+    gap:3vh; padding:2vh 1.6vw; border-left:1px solid var(--line); background:linear-gradient(155deg,#141b2a,#10182a)}
+  .ov-board{width:100%}
+  .ov-board h2{font-size:clamp(14px,2.35vmin,36px); color:#c6d2eb; margin-bottom:1.3vh}
+  .ov-board ol.rank{gap:.75vh}
+  .ov-board ol.rank li{font-size:clamp(13px,min(1.62vw,2.9vh),42px); padding:.38em .45em; gap:.55em}
+  ol.rank li.done,ol.rank li.done .vt{color:#b9cfed}
+  .played,.playingMark,.unplayed{font-size:.82em; white-space:nowrap}
+  .playingMark,#stage:not(.paused) .ov-label{color:#81e6ab}
+  #stage:not(.paused) .eq i{background:#81e6ab}
+  .unplayed{color:var(--accent)}
+  /* 狀態色與控制台、觀眾頁一致：暫停橘、準備與倒數藍綠，金色只留給待演奏最高票。 */
+  #stage.paused .playingMark,#stage.paused .ov-label,#pauseSign{color:#ffbb89}
+  #stage.paused .eq i{background:#ffbb89}
+  #stage.starting .playingMark,#stage.starting .ov-label{color:#8fe0d8}
+  #stage.starting .eq i{background:#8fe0d8}
+  .ov-qr{display:flex; flex-direction:column; align-items:center; gap:1vh; text-align:center; max-width:100%}
+  .ov-qr .qrcard{font-size:min(2vw,3vh); margin-bottom:1vh}
+  .ov-qr img{width:min(21vw,29vh)}
+  .ov-qr span{font-size:clamp(13px,2.35vmin,34px); font-weight:750; color:var(--accent)}
+  .ov-qr .url{font-size:clamp(14px,2.25vmin,36px)}
+  .network{color:#ffdf94; font-size:clamp(14px,2.5vmin,36px); font-weight:700; text-wrap:balance}
+  @media(max-aspect-ratio:1/1){
+    #stage{grid-template-columns:100%; grid-template-areas:"title" "media" "voting"; grid-template-rows:auto minmax(0,1fr) auto}
+    .ov-main{padding:2.5vh 5vw}
+    .ov-title{font-size:min(7.5vw,5vh)}
+    .overlay{flex-direction:column-reverse; gap:2vh; padding:2vh 5vw 3vh; border:0}
+    .ov-board h2{font-size:clamp(14px,2vh,30px); margin-bottom:.8vh}
+    .ov-board ol.rank{gap:.5vh}
+    .ov-board ol.rank li{font-size:clamp(14px,2.05vh,32px); padding:.25em .6em}
+    .ov-qr{display:grid; grid-template-columns:auto minmax(0,1fr); width:100%; column-gap:4vw; text-align:left}
+    .ov-qr .qrcard{grid-row:1/4; grid-column:1; margin:0; font-size:1.55vh}
+    .ov-qr img{width:min(34vw,16vh)}
+    .ov-qr span{font-size:clamp(14px,2.1vh,32px); white-space:pre-line}
+    .ov-qr .network{grid-row:1; grid-column:2; text-wrap:balance}
+    .network,.ov-qr .url{font-size:clamp(13px,1.9vh,28px)}
+    #novid div{font-size:8vw}
+  }
+  @media(max-height:520px) and (orientation:landscape){
+    .overlay{gap:1.7vh; padding:1vh 1.2vw}
+    .ov-board ol.rank li{font-size:12px; padding:.15em .3em}
+    .ov-qr{gap:.45vh}
+    .ov-qr img{width:22vh}
+    .ov-qr .qrcard{font-size:2.2vh}
+    .ov-board h2,.ov-qr span,.network,.ov-qr .url{font-size:12px}
+  }
+
+  .ov-board ol.rank li .ti{display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2;
+    white-space:normal; overflow-wrap:anywhere; line-height:1.2}
+  .ov-board ol.rank li.long .ti{font-size:.83em}
+  /* 演出時將狀態放在曲名下方，右邊留給票數。 */
+  @media(min-aspect-ratio:1001/1000){
+    .ov-board ol.rank li{display:grid; grid-template-columns:1.95ch minmax(0,1fr) auto;
+      column-gap:.4em; row-gap:.04em; line-height:1.16; font-size:clamp(12px,min(2.04vw,3.3vh),54px); padding:.2em .35em}
+    .ov-board ol.rank li .vt small{font-size:.76em; margin-left:.18em}
+    .ov-board ol.rank{gap:.56vh}
+    .ov-board ol.rank.dense li{font-size:clamp(12px,min(1.95vw,2.93vh),48px); padding-block:.15em}
+    .ov-board .ti{grid-column:2; grid-row:1}
+    .ov-board .n{grid-column:1; grid-row:1; font-variant-numeric:tabular-nums}
+    .ov-board .vt{grid-column:3; grid-row:1}
+    .ov-board :is(.playingMark,.played,.unplayed){grid-column:2; grid-row:2}
+    .overlay{gap:1vh}
+    .ov-board h2{margin-bottom:.8vh}
+    .ov-qr{gap:.7vh}
+    .ov-qr .network{line-height:1.25; padding-block:.2em}
+    .ov-qr img{width:min(24vw,31vh)}
+  }
+  @media(min-aspect-ratio:1001/1000) and (min-height:521px){
+    .overlay:has(.dense .long){gap:1.2vh}
+    .overlay:has(.long) .ov-qr img{width:min(22vw,28vh)}
+    .ov-board ol.rank.dense:has(.long) li{font-size:clamp(12px,min(1.9vw,2.78vh),48px); padding-block:.1em}
+  }
+  @media(max-height:520px) and (orientation:landscape){
+    #stage{grid-template-columns:minmax(0,1fr) max(238px,30vw)}
+    .ov-board ol.rank li,.ov-board ol.rank.dense li{display:flex; padding-block:.18em; font-size:12px}
+    .overlay{gap:1vh}
+    .ov-qr{display:grid; grid-template-columns:auto minmax(0,1fr); gap:4px 10px; text-align:left; width:100%}
+    .ov-qr .qrcard{grid-row:1/4; grid-column:1}
+    .ov-qr img{width:22vh}
+    .ov-qr .network{grid-row:1; grid-column:2}
+  }
+
+  /* 網路名稱很長時讓出高度，QR 仍維持可掃描的大小。 */
+  @media(min-aspect-ratio:1001/1000) and (min-height:521px){
+    .longwifi #standby .qrcard img{width:min(27vw,30vh)}
+    .longwifi .overlay .ov-qr img{width:min(19vw,23vh)}
+    .longwifi .overlay:has(.dense .long) .ov-qr img{width:min(19vw,22vh)}
+  }
+  @media(max-aspect-ratio:1/1) and (max-height:740px){
+    #standby .network{line-height:1.25; padding-block:.2em}
+    .longwifi #standby .network{font-size:12px; line-height:1.2; padding:.2em .4em}
+    .longwifi #standby .qrcard img{width:min(23vw,14vh)}
+    .longwifi #rankBig li{padding-block:.1em}
+  }
 
   /* ---------- 倒數 ---------- */
-  #count{position:fixed; inset:0; z-index:9; display:none; align-items:center; justify-content:center;
+  #count{grid-area:media; z-index:2; min-height:0; overflow:hidden; display:none; align-items:center; justify-content:center;
     background:rgba(3,5,10,.82); backdrop-filter:blur(6px);}
-  #count.on{display:flex;}
-  #count b{font-size:min(48vh,34vw); font-weight:900; line-height:1;
-    background:linear-gradient(180deg,#fff,var(--accent)); -webkit-background-clip:text;
+  #count.on{display:flex; flex-direction:column}
+  #countTitle:empty{display:none}
+  #countTitle{font-weight:800; font-size:clamp(18px,4.5vmin,76px); text-align:center; max-width:90%; overflow-wrap:anywhere;
+    display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden}
+  body.disconnected ol.rank li.lead{background:#ffffff09; border-color:transparent}
+  body.disconnected ol.rank :is(.vt,.n,.unplayed){color:#9baac2}
+  body.disconnected ol.rank .ti{color:#bfcae0}
+  body.disconnected :is(#scope,#ridSmall){color:#ffaba5}
+  body:is(.disconnected,.empty) .qrcard{position:relative; background:#161f31; box-shadow:0 0 0 3px #52617b}
+  body:is(.disconnected,.empty) .qrcard img{opacity:.12}
+  body:is(.disconnected,.empty) .qrcard::after{content:'準備中'; position:absolute; inset:0; display:grid; place-items:center;
+    font-size:1.35em; line-height:1.2; font-weight:800; color:#ffe09a}
+  body.disconnected .qrcard::after{content:'連線中斷'; color:#ffb7af}
+  body:is(.disconnected,.empty) :is(.network,.sub){display:none}
+  #count b{font-size:min(32vh,30vw); font-weight:900; line-height:1;
+    background:linear-gradient(180deg,#fff,#6fd8ce); -webkit-background-clip:text;
     background-clip:text; -webkit-text-fill-color:transparent;
-    animation:pop .6s cubic-bezier(.2,1.6,.4,1); text-shadow:0 0 120px rgba(255,201,77,.5);}
+    animation:pop .6s cubic-bezier(.2,1.6,.4,1); filter:drop-shadow(0 0 32px rgba(111,216,206,.35));}
   @keyframes pop{0%{transform:scale(.55); opacity:0}55%{transform:scale(1.08); opacity:1}100%{transform:scale(1)}}
 
   /* ---------- 提示 ---------- */
@@ -117,7 +284,18 @@
     padding:.9em 1.6em; border-radius:14px; display:none; box-shadow:0 12px 40px rgba(0,0,0,.6);
     cursor:pointer; text-align:center; line-height:1.5;}
   .note.on{display:block;}
-  .hint{position:fixed; right:1.2vw; bottom:1vh; z-index:11; font-size:13px; color:rgba(255,255,255,.22);}
+  .hint,#connection{position:fixed; right:1.2vw; top:1vh; z-index:7; font-size:14px; font-weight:600; line-height:1.4;
+    color:#bccae3; padding:10px 12px; background:#101727eb; border-radius:12px; border:1px solid #394763}
+  .hint{font-family:inherit; min-height:44px; cursor:pointer; opacity:0; transition:opacity .2s}
+  .hint:not(.visible):not(:focus-visible){pointer-events:none}
+  .hint:focus-visible,.hint:hover,.hint.visible{opacity:1}
+  #connection{right:auto; left:50%; transform:translateX(-50%); background:#81282b; color:white; text-align:center; width:max-content; max-width:90vw}
+  .note{font-family:inherit; border:none; width:max-content; max-width:90vw}
+  button:focus-visible{outline:3px solid var(--accent); outline-offset:3px}
+  @media(prefers-reduced-motion:reduce){
+    *,#count b,.eq i,ol.rank li.bump .vt{animation:none; transition:none!important}
+    .eq i{height:.7em}
+  }
 </style>
 </head>
 <body>
@@ -125,81 +303,105 @@
 
 <div id="standby">
   <div class="left">
-    <span class="kicker">🎵 現場點歌</span>
-    <h1 class="big">口琴 Live<br>點歌</h1>
-    <div class="sub">你點什麼,我們就吹什麼 · <em>半音階口琴</em></div>
-    <div class="group" style="display:flex;align-items:center;gap:.6em"><img src="/static/logo.svg" alt="" style="width:1.6em;height:1.6em;border-radius:22%"><span id="group">竹韻口琴社</span></div>
-  </div>
-  <div class="right">
+    <div class="group"><img src="/static/logo.svg" alt=""><span id="group">竹韻口琴社</span></div>
+    <div><h1>口琴 Live 點歌</h1><p class="sub">選出你想聽的歌，<span>現場吹給你聽</span></p></div>
     <div class="qrwrap">
-      <div class="qrcard"><img id="qrBig" alt="投票 QR code"></div>
-      <div class="qrhint">掃碼點歌 🎶</div>
+      <div class="qrcard" hidden><img id="qrBig" alt="投票 QR code"></div>
+      <div class="network">Wi-Fi 請洽攤位</div>
+      <div class="qrhint" id="qrHint">正在連線…</div>
       <div class="url" id="urlBig"></div>
     </div>
-    <div class="board" style="width:100%">
-      <h2><span>目前票數排行</span><span class="rid" id="ridBig"></span></h2>
+  </div>
+  <div class="right">
+    <div class="board">
+      <h2><span id="scope">即時排行</span><span class="rid" id="ridBig"></span></h2>
       <ol class="rank" id="rankBig"></ol>
     </div>
   </div>
 </div>
 
-<div id="stage">
+<div id="stage" aria-hidden="true">
+  <div id="pauseSign" aria-hidden="true">演奏暫停</div>
   <video id="vid" muted playsinline preload="auto"></video>
-  <div id="novid"><div><span id="noVidTitle"></span><small>無 MV 畫面 · 純伴奏演出</small></div></div>
-  <div class="overlay">
-    <div class="ov-main">
-      <div class="ov-label"><span class="eq"><i></i><i></i><i></i><i></i></span> 正在吹</div>
+  <div id="novid"><div><span id="noVidTitle"></span><small>半音階口琴 · 現場演奏</small></div></div>
+  <div id="count" role="status" aria-atomic="true"><div id="countTitle"></div><b id="countN">3</b></div>
+  <div class="ov-main">
+      <div class="ov-label"><span class="eq"><i></i><i></i><i></i><i></i></span> <span id="phase" role="status">正在吹</span></div>
       <div class="ov-title" id="ovTitle">—</div>
     </div>
+  <div class="overlay">
     <div class="ov-board">
-      <h2>下一首投票進行中</h2>
+      <h2 id="ridSmall">即時排行 · 前五名</h2>
       <ol class="rank" id="rankSmall"></ol>
     </div>
     <div class="ov-qr">
       <div class="qrcard"><img id="qrSmall" alt="投票 QR code"></div>
       <span>掃碼點歌</span>
+      <div class="network">Wi-Fi 請洽攤位</div>
+      <div class="url" id="urlSmall"></div>
     </div>
   </div>
 </div>
 
-<div id="count"><b id="countN">3</b></div>
-<div class="note" id="note"></div>
-<div class="hint">F = 全螢幕</div>
+<button class="note" id="note"></button>
+<div id="connection" role="status" hidden>連線中斷 · 正在重新連線</div>
+<button type="button" id="fullscreen" class="hint" title="全螢幕 (F)">全螢幕 F</button>
 
+<script src="/static/ranking.js"></script>
 <script>
 (function(){
   var vid = document.getElementById('vid');
   var stage = document.getElementById('stage');
   var standby = document.getElementById('standby');
   var noteEl = document.getElementById('note');
-  var currentSong = null, lastVotes = {}, firstPaint = true, seeking = false;
+  var connection = document.getElementById('connection');
+  var phase = document.getElementById('phase');
+  var currentSong = null, transport = null, lastVotes = {}, firstPaint = true, seeking = false;
 
   function esc(s){ return String(s).replace(/[&<>"]/g,function(c){
     return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
 
   function note(msg){
-    if(!msg){ noteEl.classList.remove('on'); return; }
-    noteEl.innerHTML = msg; noteEl.classList.add('on');
+    noteEl.textContent = msg || '';
+    noteEl.classList.toggle('on', !!msg);
   }
-  noteEl.addEventListener('click', function(){
-    vid.play().then(function(){ note(null); }).catch(function(){});
-  });
+  function titleOnly(){
+    stage.classList.add('no-video');
+    document.querySelector('#novid small').textContent = currentSong && currentSong.hadVideo ? 'MV 暫時無法播放 · 現場演奏' : '半音階口琴 · 現場演奏';
+    note(null);
+  }
+  function playVideo(){
+    var song = currentSong;
+    vid.play().then(function(){
+      if(song === currentSong) note(null);
+    }).catch(function(err){
+      if(song !== currentSong || err.name === 'AbortError') return;
+      if(err.name === 'NotAllowedError') note('自動播放受阻，點此開始 MV');
+      else titleOnly();
+    });
+  }
+  noteEl.addEventListener('click',playVideo);
 
   // ---- 排行榜 ----
-  function renderRank(el, rows, limit){
+  function renderRank(el, rows, limit, playing){
     if(!rows || !rows.length){
-      el.innerHTML = '<li style="background:none"><span class="ti" style="color:#8ea0c4;text-align:center">還沒有人投票<br>快掃 QR 搶第一 👆</span></li>';
+      el.innerHTML = '<li class="none">曲庫準備中<br>曲目上架後就能點歌</li>';
       return;
     }
-    var html = '';
+    var html = '', lead = nextPlayable(rows, playing && playing.songId), ranked = rows.some(function(r){ return r.votes; });
     for(var i=0;i<Math.min(rows.length,limit);i++){
       var r = rows[i];
-      html += '<li data-id="'+r.id+'" class="'+(i===0 && r.votes>0 ?'lead':'')+'">'
-        + '<span class="n">'+(i+1)+'</span>'
+      var live = playing && playing.songId === r.id;
+      html += '<li data-id="'+r.id+'" class="'+(Array.from(r.title).length > 9 ? 'long ' : '')+(live ? '' : r.played ? 'done' : r === lead && r.votes ? 'lead' : '')+'">'
+        + '<span class="n">'+(ranked ? String(i+1).padStart(2,'0') : '–')+'</span>'
         + '<span class="ti">'+esc(r.title)+'</span>'
+        + (live ? '<span class="playingMark">演奏中</span>' : r.played ? '<span class="played">已演奏</span>'
+          : !r.playable ? '<span class="played">待補檔</span>'
+          : r === lead && r.votes ? '<span class="unplayed">待演奏最高票</span>' : '')
         + '<span class="vt">'+r.votes+'<small>票</small></span></li>';
     }
     el.innerHTML = html;
+    el.classList.toggle('dense', el.querySelectorAll('.playingMark,.played,.unplayed').length + el.querySelectorAll('.long').length >= 4);
     if(!firstPaint){
       for(var j=0;j<Math.min(rows.length,limit);j++){
         var rr = rows[j];
@@ -211,61 +413,91 @@
     }
   }
 
+  var qrBig = document.getElementById('qrBig'), qrSmall = document.getElementById('qrSmall');
+  var qrHint = document.getElementById('qrHint');
+  function setQrStatus(failed){
+    qrBig.parentElement.hidden = qrSmall.parentElement.hidden = failed;
+    if(document.body.classList.contains('disconnected')) return;
+    qrHint.textContent = failed && !document.body.classList.contains('empty') ? '② 輸入下方網址點歌' : qrHint.dataset.ready;
+    document.querySelector('.ov-qr span').textContent = qrHint.textContent.replace(' · ', '\n');
+
+  }
+  qrBig.onerror = qrSmall.onerror = function(){ setQrStatus(true); };
   function applyState(s){
+    connection.hidden = true;
+    document.body.classList.remove('disconnected');
+    document.body.classList.toggle('empty', !s.songs.length);
     document.getElementById('group').textContent = s.group || '竹韻口琴社';
-    document.getElementById('ridBig').textContent = '第 ' + s.roundId + ' 輪';
+    var waiting = s.songs.length && !s.songs.some(function(song){ return song.votes; });
+    document.getElementById('scope').textContent = waiting ? '等待第一票' : s.songs.length > 8 ? '即時排行前八名' : '即時排行';
+    document.getElementById('ridBig').textContent = '第 ' + s.roundId + ' 輪 · 共 ' + s.songs.length + ' 首';
     var url = s.publicUrl;
     var qr = '/api/qr.png?url=' + encodeURIComponent(url);
-    var qb = document.getElementById('qrBig'), qs = document.getElementById('qrSmall');
-    if(qb.getAttribute('src') !== qr){ qb.src = qr; qs.src = qr; }
+    document.querySelectorAll('.network').forEach(function(el){
+      var stage = el.closest('#stage');   // 演出中 QR 旁空間窄，只留兩個動作
+      el.textContent = (s.wifiName ? '① 連 Wi-Fi「' + s.wifiName + '」\n需要密碼請洽攤位' :
+        stage ? '① 先連攤位 Wi-Fi\n名稱請洽攤位' : '① 先連攤位 Wi-Fi，名稱請洽攤位\n未連線無法開啟點歌頁').replace('Wi-Fi', 'Wi\u2060-\u2060Fi');   // 不在連字號拆行
+    });
+    document.body.classList.toggle('longwifi', (s.wifiName || '').length > 16);
+    qrHint.dataset.ready = s.songs.length ? '② 掃碼點歌 · 每輪 ' + s.maxVotes + ' 票' : '曲目上架後再掃碼';
+    var reloadQR = qrBig.getAttribute('src') !== qr || qrBig.parentElement.hidden;
+    setQrStatus(false);
+    if(reloadQR){
+      qrBig.src = qrSmall.src = qr;
+    }
     document.getElementById('urlBig').textContent = url.replace(/^https?:\/\//,'');
 
+    document.getElementById('urlSmall').textContent = document.getElementById('urlBig').textContent;
+    document.getElementById('ridSmall').textContent = '第 ' + s.roundId + (waiting ? ' 輪 · 等待第一票' : s.songs.length > 5 ? ' 輪 · 即時排行前五名' : ' 輪 · 即時排行');
     renderRank(document.getElementById('rankBig'), s.leaderboard, 8);
-    renderRank(document.getElementById('rankSmall'), s.leaderboard, 5);
+    renderRank(document.getElementById('rankSmall'), s.leaderboard, 5, s.nowPlaying);
     firstPaint = false;
     lastVotes = {};
     (s.leaderboard||[]).forEach(function(r){ lastVotes[r.id] = r.votes; });
 
-    setNowPlaying(s.nowPlaying);
-    setCountdown(s.countdown);
+    var song = s.nowPlaying && s.songs.find(function(item){ return item.id === s.nowPlaying.songId; });
+    setNowPlaying(s.nowPlaying, song && song.hasVideo);
+    if(s.nowPlaying) renderPhase(s.nowPlaying.phase);
+    if(!s.countdown || s.serverTime - s.countdown.at < (s.countdown.n ? 1100 : 650)) setCountdown(s.countdown);
   }
 
-  function setNowPlaying(np){
-    var id = np && np.songId;
-    if(id === (currentSong && currentSong.songId)) return;
-    currentSong = np || null;
-    if(!np){
-      stage.classList.remove('on'); standby.classList.remove('off');
-      vid.pause(); vid.removeAttribute('src'); vid.load();
-      note(null);
-      return;
-    }
+  function setNowPlaying(np, hasVideo){
+    if(np && currentSong && np.songId === currentSong.songId && np.startedAt === currentSong.startedAt) return;
+    if(!np && !currentSong) return;
+    currentSong = np;
+    if(np) currentSong.hadVideo = !!hasVideo;
+    transport = null;
+    note(null);
+    stage.classList.toggle('on', !!np);
+    standby.classList.toggle('off', !!np);
+    stage.setAttribute('aria-hidden', !np);
+    standby.setAttribute('aria-hidden', !!np);
+    stage.classList.remove('no-video','paused','hold','starting');
+    vid.pause();
+    vid.removeAttribute('src');
+    if(!np){ setCountdown(null); vid.load(); return; }
+    phase.textContent = '正在吹';
     document.getElementById('ovTitle').textContent = np.title;
     document.getElementById('noVidTitle').textContent = np.title;
-    stage.classList.add('on'); standby.classList.add('off');
+    if(!hasVideo){ vid.load(); titleOnly(); return; }
     vid.src = '/media/' + np.songId + '/video';
     vid.load();
-    vid.play().then(function(){
-      document.getElementById('novid').classList.remove('on');
-      note(null);
-    }).catch(function(){
-      note('⚠️ 瀏覽器擋住自動播放<br>點一下這個框讓 MV 開始');
-    });
+    if(np.phase === 'playing') playVideo();
   }
 
-  vid.addEventListener('error', function(){
-    // 沒有 MV 檔(例如臨時加的歌)-> 顯示大字幕代替
-    if(currentSong) document.getElementById('novid').classList.add('on');
-  });
-  vid.addEventListener('loadeddata', function(){
-    document.getElementById('novid').classList.remove('on');
-  });
+  vid.addEventListener('error', function(){ if(currentSong && vid.error) titleOnly(); });
+  vid.addEventListener('loadedmetadata', function(){ if(transport) applySync(transport); });
 
-  var countTimer = null;
+  var countTimer = null, countAt = null;
   function setCountdown(c){
     var box = document.getElementById('count');
     if(!c || c.n === null || c.n === undefined){ box.classList.remove('on'); return; }
+    if(c.at === countAt) return;
+    countAt = c.at;
     var el = document.getElementById('countN');
+    // 有 MV 時曲名在下方標題列，中央不重複。
+    document.getElementById('countTitle').innerHTML = currentSong ? '即將演奏<span>「'+esc(currentSong.title)+'」</span>' : '';
+    renderPhase(c.n > 0 ? 'countdown' : 'playing');
     el.textContent = c.n > 0 ? c.n : 'GO';
     box.classList.add('on');
     el.style.animation = 'none'; void el.offsetWidth; el.style.animation = '';
@@ -274,8 +506,22 @@
   }
 
   // ---- 跟隨 /host 的播放位置 ----
+  function renderPhase(value){
+    if(document.body.classList.contains('disconnected')) return;
+    var label = {loading:'準備中',countdown:'倒數中',paused:'已暫停'}[value] || '演奏中';
+    phase.textContent = label;
+    var mark = document.querySelector('.playingMark');
+    if(mark) mark.textContent = label;
+    stage.classList.toggle('paused', label !== '演奏中');
+    stage.classList.toggle('starting', value === 'loading' || value === 'countdown');
+    stage.classList.toggle('hold', value === 'paused');
+  }
   function applySync(t){
-    if(!currentSong || t.songId !== currentSong.songId) return;
+    if(!currentSong || t.songId !== currentSong.songId || t.at < currentSong.startedAt) return;
+    transport = t;
+    renderPhase(t.phase || (t.playing ? 'playing' : 'paused'));
+    if(!t.playing) note(null);
+    if(stage.classList.contains('no-video')) return;
     if(!vid.duration && !vid.seekable.length) return;
     var drift = Math.abs(vid.currentTime - t.position);
     var threshold = t.seek ? 0.05 : 0.15;
@@ -285,20 +531,26 @@
       setTimeout(function(){ seeking = false; }, 120);
     }
     if(vid.playbackRate !== t.rate && t.rate > 0){ try{ vid.playbackRate = t.rate; }catch(e){} }
-    if(t.playing && vid.paused){
-      vid.play().catch(function(){ note('⚠️ 瀏覽器擋住自動播放<br>點一下這個框讓 MV 開始'); });
-    }
+    if(t.playing && vid.paused && !noteEl.classList.contains('on')) playVideo();
     if(!t.playing && !vid.paused) vid.pause();
   }
 
   // ---- SSE ----
   var es = null;
   function connect(){
-    es = new EventSource('/api/events');
+    es = new EventSource('/api/events?view=screen');
     es.addEventListener('state', function(e){ applyState(JSON.parse(e.data)); });
     es.addEventListener('sync', function(e){ applySync(JSON.parse(e.data)); });
     es.addEventListener('countdown', function(e){ setCountdown(JSON.parse(e.data)); });
-    es.onerror = function(){ /* EventSource 會自己重連 */ };
+    es.onerror = function(){
+      document.body.classList.add('disconnected');
+      connection.hidden = !!qrHint.dataset.ready;
+      // 連線中斷只影響資料更新，保留最後一次收到的曲名和演奏狀態。
+      document.getElementById('scope').textContent = '排行暫停更新';
+      document.getElementById('ridBig').textContent = '正在重連';
+      qrHint.textContent = document.querySelector('.ov-qr span').textContent = '恢復後再點歌';
+      document.getElementById('ridSmall').textContent = '排行暫停更新 · 重連中';
+    };
   }
   connect();
   // 保險:SSE 若整段斷掉,每 10 秒補抓一次
@@ -309,11 +561,27 @@
     }
   }, 10000);
 
-  document.addEventListener('keydown', function(e){
-    if(e.key === 'f' || e.key === 'F'){
-      if(document.fullscreenElement) document.exitFullscreen();
-      else document.documentElement.requestFullscreen().catch(function(){});
-    }
+  var full = document.getElementById('fullscreen'), hideTimer;
+  full.hidden = !document.fullscreenEnabled;
+  function showControl(){
+    full.classList.add('visible');
+    clearTimeout(hideTimer);
+    hideTimer = setTimeout(function(){ full.classList.remove('visible'); }, 2600);
+  }
+  function toggleFullscreen(){
+    if(full.hidden) return;
+    var action = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+    action.catch(function(){ full.textContent = '無法切換全螢幕'; showControl(); });
+  }
+  full.addEventListener('click',toggleFullscreen);
+  document.addEventListener('fullscreenchange',function(){
+    full.textContent = document.fullscreenElement ? '退出全螢幕 F' : '全螢幕 F';
+    showControl();
+  });
+  document.addEventListener('pointermove',showControl);
+  document.addEventListener('pointerdown',showControl);
+  document.addEventListener('keydown',function(e){
+    if(e.key.toLowerCase() === 'f' && !e.repeat && !e.ctrlKey && !e.metaKey) toggleFullscreen();
   });
 })();
 </script>
