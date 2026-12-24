@@ -123,7 +123,9 @@
   #total{max-width:42%; text-align:right; line-height:1.35}
   #total[data-state]::before{content:attr(data-state); color:#c4d6f4; margin-right:8px}
   @media(max-width:480px){#total[data-state]::before{display:block; margin-right:0}}
-  .closed .add{display:none}
+  .closed .add,body:has(#offline:not([hidden])) .song:not(.sending) .add{display:none}      /* 上方已說明暫停投票 */
+  .song.lead small:not(.mine,.live,.paused){color:var(--accent)}
+  .song small{word-break:keep-all; overflow-wrap:anywhere}
   .empty{padding:32px 16px; border:1px dashed #52617b; border-radius:14px; text-align:center; line-height:1.8}
   .empty p{margin:4px auto 12px}
   #receipt{display:flex; align-items:center; gap:8px; margin:0 12px 10px; padding:4px 4px 4px 12px; border-radius:10px;
@@ -205,7 +207,7 @@
   <div id="voteCounts"><span>全場共 <b id="allVotes"></b></span><span>你已投這首 <b id="yours"></b></span></div>
   <p id="voteSummary"></p>
   <p id="voteImpact" hidden></p>
-  <label id="skipLabel"><input id="skip" type="checkbox">這輪按 +1 直接投票，不再詢問</label>
+  <label id="skipLabel"><input id="skip" type="checkbox">這輪不再確認，按鈕改成 +1 直接投票</label>
   <form method="dialog"><button value="cancel">取消</button><button id="castVote" value="vote">投一票</button></form>
 </dialog>
 
@@ -348,14 +350,14 @@
       const disabled = !left || offline || held;
       btn.setAttribute('aria-disabled', disabled);
       setText(btn.querySelector('.rank'), String(rank).padStart(2,'0'));
-      setText(btn.querySelector('.add'), pending===s.id ? '…' : offline ? '離線' : held ? '稍候' : direct && !btn.classList.contains('resolved') ? '+1' : '投票');
+      setText(btn.querySelector('.add'), pending===s.id ? '…' : held || offline ? '稍候' : direct && !btn.classList.contains('resolved') ? '+1' : '投票');
       setText(btn.querySelector('.t span'),s.title);
       const detail = btn.querySelector('small');
       const notes = [];
       if(pending === s.id) notes.push('送出中…');
       if(mine) notes.push('✓ 你投了 ' + mine + ' 票');
       if(playing) notes.push(phase + (!disabled ? ' · 加票不會自動重播' : ''));
-      if(s === leader && s.votes && rank > 1) notes.push('待演奏最高票');
+      if(s === leader && s.votes) notes.push('待演奏最高票');
       if(!playing && s.played) notes.push(!disabled ? '本輪已演奏 · 加票不列入推薦' : '本輪已演奏');
       if(!s.playable) notes.push(left && !offline ? '尚待補檔，可先投票，補檔後才能演奏' : '尚待補檔，補檔後才能演奏');
       detail.hidden = !notes.length;
@@ -364,7 +366,7 @@
       const votes = btn.querySelector('b');
       if(votes.textContent && Number(votes.textContent) < s.votes) btn.querySelector('.v').classList.add('bump');
       setText(votes,String(s.votes));
-      btn.setAttribute('aria-label', [s.title,'第 ' + rank + ' 名',s.votes + ' 票', ...notes, offline ? '暫停投票' : disabled ? '' : $('checkFirst').checked ? '確認投票' : '投一票'].join(' '));
+      btn.setAttribute('aria-label', [s.title,'第 ' + rank + ' 名',s.votes + ' 票', ...notes, offline ? '暫停投票' : disabled ? '' : !direct || btn.classList.contains('resolved') ? '確認投票' : '投一票'].join(' '));
       if(list.children[shown] !== btn) list.insertBefore(btn, list.children[shown] || null);
       shown++;
     });

@@ -145,7 +145,7 @@
   }
   #pauseSign{grid-area:media; display:none; align-items:center; justify-content:center; gap:.45em; z-index:1;
     background:#070c19a8; color:#fff4db; font-size:clamp(22px,5.6vmin,96px); font-weight:800; letter-spacing:.05em}
-  #pauseSign::before{content:""; width:.2em; height:.8em; border-inline:.18em solid var(--accent)}
+  #pauseSign::before{content:""; width:.2em; height:.8em; border-inline:.18em solid #ffbb89}
   #stage.hold:not(.no-video):not(:has(#count.on)) #pauseSign{display:flex}
   #stage.hold.no-video .ov-label{font-size:clamp(20px,4.6vmin,72px)}
   #stage.paused .eq i{animation:none; height:.3em}
@@ -168,7 +168,12 @@
   .played,.playingMark,.unplayed{font-size:.82em; white-space:nowrap}
   .playingMark,#stage:not(.paused) .ov-label{color:#81e6ab}
   #stage:not(.paused) .eq i{background:#81e6ab}
-  #stage.paused .playingMark,.unplayed{color:var(--accent)}
+  .unplayed{color:var(--accent)}
+  /* 狀態色與控制台、觀眾頁一致：暫停橘、準備與倒數藍綠，金色只留給待演奏最高票。 */
+  #stage.paused .playingMark,#stage.paused .ov-label,#pauseSign{color:#ffbb89}
+  #stage.paused .eq i{background:#ffbb89}
+  #stage.starting .playingMark,#stage.starting .ov-label{color:#8fe0d8}
+  #stage.starting .eq i{background:#8fe0d8}
   .ov-qr{display:flex; flex-direction:column; align-items:center; gap:1vh; text-align:center; max-width:100%}
   .ov-qr .qrcard{font-size:min(2vw,3vh); margin-bottom:1vh}
   .ov-qr img{width:min(21vw,29vh)}
@@ -266,9 +271,9 @@
   body.disconnected .qrcard::after{content:'連線中斷'; color:#ffb7af}
   body:is(.disconnected,.empty) :is(.network,.sub){display:none}
   #count b{font-size:min(32vh,30vw); font-weight:900; line-height:1;
-    background:linear-gradient(180deg,#fff,var(--accent)); -webkit-background-clip:text;
+    background:linear-gradient(180deg,#fff,#6fd8ce); -webkit-background-clip:text;
     background-clip:text; -webkit-text-fill-color:transparent;
-    animation:pop .6s cubic-bezier(.2,1.6,.4,1); filter:drop-shadow(0 0 32px rgba(255,201,77,.35));}
+    animation:pop .6s cubic-bezier(.2,1.6,.4,1); filter:drop-shadow(0 0 32px rgba(111,216,206,.35));}
   @keyframes pop{0%{transform:scale(.55); opacity:0}55%{transform:scale(1.08); opacity:1}100%{transform:scale(1)}}
 
   /* ---------- 提示 ---------- */
@@ -390,7 +395,7 @@
         + '<span class="ti">'+esc(r.title)+'</span>'
         + (live ? '<span class="playingMark">演奏中</span>' : r.played ? '<span class="played">已演奏</span>'
           : !r.playable ? '<span class="played">待補檔</span>'
-          : r === lead && r.votes && i > 0 ? '<span class="unplayed">待演奏最高票</span>' : '')
+          : r === lead && r.votes ? '<span class="unplayed">待演奏最高票</span>' : '')
         + '<span class="vt">'+r.votes+'<small>票</small></span></li>';
     }
     el.innerHTML = html;
@@ -464,7 +469,7 @@
     standby.classList.toggle('off', !!np);
     stage.setAttribute('aria-hidden', !np);
     standby.setAttribute('aria-hidden', !!np);
-    stage.classList.remove('no-video','paused','hold');
+    stage.classList.remove('no-video','paused','hold','starting');
     vid.pause();
     vid.removeAttribute('src');
     if(!np){ setCountdown(null); vid.load(); return; }
@@ -505,6 +510,7 @@
     var mark = document.querySelector('.playingMark');
     if(mark) mark.textContent = label;
     stage.classList.toggle('paused', label !== '演奏中');
+    stage.classList.toggle('starting', value === 'loading' || value === 'countdown');
     stage.classList.toggle('hold', value === 'paused');
   }
   function applySync(t){
