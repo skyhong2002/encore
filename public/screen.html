@@ -214,9 +214,11 @@
     .ov-board .n{grid-column:1; grid-row:1; font-variant-numeric:tabular-nums}
     .ov-board .vt{grid-column:3; grid-row:1}
     .ov-board :is(.playingMark,.played,.unplayed){grid-column:2; grid-row:2}
-    .overlay{gap:2vh}
+    .overlay{gap:1vh}
+    .ov-board h2{margin-bottom:.8vh}
     .ov-qr{gap:.7vh}
-    .ov-qr img{width:min(24vw,32vh)}
+    .ov-qr .network{line-height:1.25; padding-block:.2em}
+    .ov-qr img{width:min(24vw,31vh)}
   }
   @media(min-aspect-ratio:1001/1000) and (min-height:521px){
     .overlay:has(.dense .long){gap:1.2vh}
