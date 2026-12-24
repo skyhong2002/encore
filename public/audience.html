@@ -46,8 +46,8 @@
   #dots i{width:14px; height:10px; border-radius:3px; background:var(--accent)}
   #dots .used{background:#33405b}
   #round{margin-left:auto; color:var(--dim); font-size:14px}
-  #guard,#skipLabel{display:inline-flex; gap:5px; align-items:center; font-size:14px; color:#d7e3f8; min-height:44px; cursor:pointer}
-  #guard input,#skipLabel input{accent-color:var(--accent); width:19px; height:19px; margin:0}
+  #guard,#skipLabel,#orderLabel{display:inline-flex; gap:5px; align-items:center; font-size:14px; color:#d7e3f8; min-height:44px; cursor:pointer}
+  #guard input,#skipLabel input,#orderLabel input{accent-color:var(--accent); width:19px; height:19px; margin:0}
   #guard[hidden],#skipLabel[hidden],.controls[hidden],.quota[hidden]{display:none}
   #options,.settings button{background:#161e30; border:1px solid #455471; border-radius:10px; min-height:46px; padding:0 14px; font-size:15px}
   #options small{display:block; font-size:12px; color:#bcd3f7}
@@ -77,8 +77,6 @@
   #offline button{flex:none}
   #offline button,.empty button{background:transparent; color:var(--accent); border:1px solid; border-radius:10px; padding:0 12px; min-height:44px; margin:4px}
   h2{flex-wrap:wrap; font-size:16px; display:flex; justify-content:space-between; align-items:center; margin:14px 3px 10px}
-  #sortMode{margin-left:auto; margin-right:12px; background:transparent; color:var(--dim); border:1px solid #465573; border-radius:10px; font-size:14px; padding:0 10px; min-height:44px}
-  #sortMode.locked{color:#d4e5ff; border-color:#6587b8}
   #total{font-size:14px; color:var(--dim); font-weight:500}
   #list{display:grid; gap:9px}
   #browse{display:flex; align-items:center; gap:8px; margin:-6px 0 8px}
@@ -190,7 +188,7 @@
   </div>
   <div class="settings" id="settings" hidden>
     <label id="guard" hidden><input id="checkFirst" type="checkbox" checked autocomplete="off">投票前確認</label>
-    <button id="sortMode" title="票數持續更新，歌曲位置不變">固定順序</button>
+    <label id="orderLabel" title="票數持續更新，歌曲位置不變"><input id="sortMode" type="checkbox" autocomplete="off">固定歌曲順序</label>
   </div>
 </div>
 <main>
@@ -411,10 +409,7 @@
     if(e.key === 'Escape'){ showOptions(false); $('options').focus(); }
   });
   $('sortMode').addEventListener('click', () => {
-    locked = !locked;
-    $('sortMode').classList.toggle('locked',locked);
-    setText($('sortMode'), locked ? '依票數排序' : '固定順序');
-    $('sortMode').title = locked ? '恢復依即時票數排列' : '票數持續更新，歌曲位置不變';
+    locked = $('sortMode').checked;
     toast(locked ? '已固定歌曲位置，票數仍會更新' : '已恢復依票數排序');
     if(data && !locked) sortSongs();
     render();
@@ -457,7 +452,7 @@
         const counted = count > checkVote.before;
         showReceipt(counted ? 'counted' : 'missed',
           counted ? '✓ 已計票，不需重投' : !present ? '這首已移出曲庫' : next.remaining ? '未計票，可以再投' : '未計票，本輪已投完',
-          '《'+checkVote.title+'》你投了 '+count+' 票，本輪剩 '+next.remaining+' 票。');
+          '《'+checkVote.title+'》你投 '+count+' 票，剩 '+next.remaining+' 票');
         checkVote = null;
       }
       const keepOrder = data && data.roundId === next.roundId && (locked || touching || orderTimer);

@@ -53,7 +53,7 @@
   ol.rank li .n{flex:0 0 2ch; font-size:.8em; font-weight:750; color:#afbed9}
   ol.rank li .ti{flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
   ol.rank li .vt{font-weight:800; color:var(--accent)}
-  ol.rank li .vt small{font-size:.6em; color:#bfcae0; margin-left:.35em}
+  ol.rank li .vt small{font-size:max(.6em,12px); color:#bfcae0; margin-left:.35em}
   ol.rank li.lead{background:linear-gradient(94deg,#543e1e,#302922); border-color:#916c2b}
   ol.rank li.lead .n{color:var(--accent)}
   ol.rank li.bump .vt{animation:bump .55s ease}
@@ -240,6 +240,7 @@
     .longwifi .overlay:has(.dense .long) .ov-qr img{width:min(19vw,22vh)}
   }
   @media(max-aspect-ratio:1/1) and (max-height:740px){
+    #standby .network{line-height:1.25; padding-block:.2em}
     .longwifi #standby .network{font-size:12px; line-height:1.2; padding:.2em .4em}
     .longwifi #standby .qrcard img{width:min(23vw,14vh)}
     .longwifi #rankBig li{padding-block:.1em}
@@ -423,7 +424,9 @@
     var url = s.publicUrl;
     var qr = '/api/qr.png?url=' + encodeURIComponent(url);
     document.querySelectorAll('.network').forEach(function(el){
-      el.textContent = s.wifiName ? '① 連 Wi-Fi「' + s.wifiName + '」\n需要密碼請洽攤位' : '① 連 Wi-Fi，名稱請洽攤位';
+      var stage = el.closest('#stage');   // 演出中 QR 旁空間窄，只留兩個動作
+      el.textContent = (s.wifiName ? '① 連 Wi-Fi「' + s.wifiName + '」\n需要密碼請洽攤位' :
+        stage ? '① 先連攤位 Wi-Fi\n名稱請洽攤位' : '① 先連攤位 Wi-Fi，名稱請洽攤位\n未連線無法開啟點歌頁').replace('Wi-Fi', 'Wi\u2060-\u2060Fi');   // 不在連字號拆行
     });
     document.body.classList.toggle('longwifi', (s.wifiName || '').length > 16);
     qrHint.dataset.ready = s.songs.length ? '② 掃碼點歌 · 每輪 ' + s.maxVotes + ' 票' : '曲目上架後再掃碼';
