@@ -1905,6 +1905,7 @@
       toast('再按一次停止，看板會回待機');
       return false;
     }
+    if(stopArmed) $('toast').classList.remove('show');      // 已照做，提示不再停留
     clearTimeout(stopArmed); stopArmed = 0;
     finish(true);
     return true;
