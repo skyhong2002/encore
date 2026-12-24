@@ -82,6 +82,7 @@
     border:1px solid #394661; border-radius:12px; background:#192237; color:#d1e2fa; font-size:14px; font-weight:650}
   #routeKind{line-height:1.4; text-wrap:balance; white-space:pre-line}
   #routeBar:has([data-alert=warn]),#routeBar:has([data-alert=fail]){background:#3c271f; color:#ffdda0; border-color:#b9764e}
+  #routeKind[data-alert=note]{color:#ffc094}
   #routeBar:has([data-alert=live]){background:#50202b; color:#ffe4de; border-color:#d16e76}
   #routeMute{flex:none; font-size:15px; font-weight:700; padding:4px 10px; min-height:44px; border-color:#6687b9}
   #routeMute.risk{background:#a62e41; border-color:#ff959d; color:#fff}
@@ -137,7 +138,7 @@
   #searchHint{display:none; color:var(--dim); font-size:13px}
   #searchBox:focus-within #searchHint{display:block; position:absolute; left:0; top:100%; z-index:1;
     border:1px solid #52617b; background:#131927; padding:6px 10px; border-radius:8px; width:max-content; max-width:100%}
-  body.performing .row .go[aria-disabled=false]{background:transparent; border:1px solid var(--line2); color:#c6d2e8}
+  body.performing .row .go[aria-disabled=false]{background:transparent; border:1px solid var(--line); color:var(--dim)}
   body.performing .row:is(.playing,.paused) .go[aria-disabled=false]{background:#1a2133; color:var(--ink)}
   body.performing .go[aria-disabled=false]:hover{border-color:var(--accent)}
   @media(min-width:860px) and (min-height:520px){
@@ -239,6 +240,7 @@
     #deckTop #transport #finishBtn{margin-left:4px}
   }
   #afterSong.stopped #afterLabel{color:var(--ink)}
+  @media(min-width:600px){#afterSong #afterLabel{flex:0 1 auto; margin-right:6px; color:var(--ink)}}
   #deck:has(#netBar:not([hidden])) :is(#deckErr,#afterSong,#deckNote),
   #deck:has(#deckErr:not([hidden])) :is(#afterSong,#deckNote){display:none}
   #deck:has(#afterSong:not([hidden])) #deckNote{display:none}
@@ -471,6 +473,16 @@
     #deck:is([data-phase=playing],[data-phase=paused]) #scrub{font-size:18px; font-weight:600}
     #deck:is([data-phase=playing],[data-phase=paused]) .np{font-size:18px}
     #deck:is([data-phase=playing],[data-phase=paused]) #deckSong{font-size:22px}
+    #deck:is([data-phase=playing],[data-phase=paused]) #bar>:is(.track,.fill){height:12px}
+    #deck:is([data-phase=playing],[data-phase=paused]) #bar .knob{width:22px; height:22px}
+  }
+  @media(min-width:1200px) and (min-height:520px){
+    #deck:is([data-phase=playing],[data-phase=paused]) #scrub{font-size:24px; font-weight:700}
+    #deck:is([data-phase=playing],[data-phase=paused]) #deckSong{font-size:clamp(26px,2.1vw,32px); line-height:1.2}
+  }
+  @media(min-width:860px) and (max-width:1050px) and (min-height:520px){
+    #deck:is([data-phase=playing],[data-phase=paused]) #scrub{font-size:15px; gap:8px}
+    #deck:is([data-phase=playing],[data-phase=paused]) #routeBar{flex-basis:225px; font-size:14px}
   }
   #bar{position:relative; flex:1; height:30px; cursor:pointer; touch-action:none; border-radius:8px}
   #bar[aria-disabled=true]{cursor:default}
@@ -559,7 +571,9 @@
     color:var(--accent-ink); font-weight:700; padding:11px 18px; border-radius:14px; opacity:0; pointer-events:none; z-index:40;
     width:max-content; max-width:min(92vw,560px); overflow-wrap:anywhere; box-shadow:0 8px 30px #0009}
   #toast.show{opacity:1; translate:-50% 0}
-  #toast.err{background:#a52a35; color:#fff}
+  #toast{background:#24344f; color:#eef4ff; border:1px solid #6587b8}
+  #toast.warn{background:#5c3719; color:#ffdcb8; border-color:#cd8b50}
+  #toast.err{background:#a52a35; color:#fff; border-color:#e58a92}
   dialog{background:var(--panel); color:var(--ink); border:1px solid #80622a; border-radius:18px; padding:24px;
     width:min(430px,calc(100vw - 32px)); max-height:calc(100dvh - 32px); overflow:auto; box-shadow:0 20px 70px #000b}
   dialog::backdrop{background:#05080fcc}
@@ -664,6 +678,7 @@
     .row.manual .go{display:none}
     .go{min-width:66px; padding-inline:8px}
     #deckSong{font-size:17px; min-width:100px}
+    #deck:is([data-phase=playing],[data-phase=paused]) #deckSong{font-size:20px}
     .np{font-size:15px}
     #deckTitle{column-gap:9px}
     #afterSong span{flex:1 1 90px; white-space:nowrap; overflow:hidden}
@@ -971,11 +986,11 @@
   function save(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
   function setText(el, v){ v = String(v); if(el.textContent !== v) el.textContent = v; }
   function setAttr(el, k, v){ v = String(v); if(el.getAttribute(k) !== v) el.setAttribute(k, v); }
-  function toast(msg, isErr){
+  function toast(msg, isErr, warn){
     var t = $('toast');
     t.setAttribute('role', isErr ? 'alert' : 'status');
     t.textContent = msg;
-    t.classList.toggle('err', !!isErr); t.classList.add('show');
+    t.classList.toggle('err', !!isErr); t.classList.toggle('warn', !!warn); t.classList.add('show');
     clearTimeout(t._h); t._h = setTimeout(function(){ t.classList.remove('show'); }, isErr ? 6000 : 2600);
   }
   function esc(s){ return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
@@ -1219,14 +1234,15 @@
     var live = risk && phase === 'playing', unsafe = live && !routeAccepted;
     var mute = $('routeMute');
     var status = dev.guideLost ? (same ? '中斷靜音' : '接回靜音') : noGuide ? '無導唱'
-      : muted() ? '已靜音' : quiet ? '音量為零' : live ? '可能外放' : same ? '共用輸出' : '已分流';
+      : muted() ? '已靜音' : quiet ? '音量為零' : live ? '可能外放' : same ? '共用輸出' : dev.confirmed ? '已確認' : tonesSent() ? '待核對' : '未測試';
+    var unchecked = status === '未測試' || status === '待核對';
     var lostTrack = cur && cur.guide === 'fail';
     var retry = lostTrack && !dev.guideLost;
     if(retry) status = '載入失敗';
     var recovery = same ? ($('devB').options.length < 2 ? '找耳機' : '選擇耳機') : guideChecked() && !testAudio ? '核對聲音' : cur ? '測試耳機' : '測試兩路';
     var action = dev.guideLost ? recovery : retry ? '重試導唱' : noGuide ? '僅伴奏' : muted() ? '解除靜音' : quiet ? '調整音量' : '靜音導唱';
     mute.classList.toggle('risk', !!unsafe);
-    $('routeKind').dataset.alert = unsafe ? 'live' : dev.guideLost || (risk && cur) || retry ? 'warn' : '';
+    $('routeKind').dataset.alert = unsafe ? 'live' : dev.guideLost || (risk && cur) || retry ? 'warn' : unchecked ? 'note' : '';
     mute.classList.toggle('quiet', quiet && !dev.guideLost);
     mute.classList.toggle('check', !!dev.guideLost);
     mute.classList.toggle('retry', !!retry);
@@ -1314,7 +1330,8 @@
   $('adjustOffset').addEventListener('click', function(){
     if(compact.matches) $('moreBtn').click();
     if(!$('mixer').classList.contains('practice')) $('practiceToggle').click();
-    $('offset').focus();
+    if(!beat) startBeat();
+    (beat ? $('beatTest') : $('offset')).focus();
     $('offsetHelp').scrollIntoView({block:'center'});
   });
   $('practiceToggle').addEventListener('click', function(){
@@ -1382,6 +1399,7 @@
       : testing ? '測試中 · 先音響，再耳機' : dev.test && dev.test.length === 2 ? '測試未完成，請檢查音量和裝置。' : '已分流，尚未測試';
     $('testResult').hidden = !split || quiet;
     $('adjustOffset').hidden = !split || quiet || !tonesSent();
+    setText($('adjustOffset'), cur ? '聲音不同步？調整導唱偏移' : '聲音不同步？試聽節拍並調整');
     $('testResult').classList.toggle('confirmed', dev.confirmed);
     setText($('testResult'), step);
     $('testActions').hidden = $('checkSound').hidden = $('testAgain').hidden = !awaitingSound || !!cur;
@@ -1430,7 +1448,8 @@
     // 音訊設定展開時，待辦只留狀態，操作都在選單下方。
     var inPanel = !$('audioPanel').hidden && !!$('volA').valueAsNumber;
     var pending = issues.filter(function(issue){ return issue !== '音訊' || !(exposed || dev.guideLost || inPanel); });
-    setText($('tasksCount'), dropped ? '等候重新連線' : issues.length ? '還差 '+issues.map(function(x){
+    setText($('tasksCount'), dropped ? '等候重新連線' : issues.length === 1 && issues[0] === '音訊' && !dev.guideLost && $('volA').valueAsNumber && (awaitingSound || needsTest)
+      ? (awaitingSound ? '等你核對聲音' : '尚未測試兩路') : issues.length ? '還差 '+issues.map(function(x){
       return x !== '音訊' ? x : dev.guideLost ? '耳機' : !$('volA').valueAsNumber ? '伴奏音量' : awaitingSound ? '核對聲音' : needsTest ? '測試兩路' : '耳機';
     }).join('、') : quiet ? '導唱關閉' : '全部就緒');
     // 演奏中只留一行，異常由音訊區自己展開。
@@ -1833,10 +1852,11 @@
     }
     if(song.playable && (risk || !checkedOpening)){
       $('openingCheck').hidden = $('openingStep').hidden = checkedOpening;
+      setText($('openingStep'), silentBacking ? '伴奏目前無聲，建議先調整' : '先處理，也可以略過');
       setText($('routeTitle'), checkedOpening ? '伴奏與導唱共用輸出' : '開演前確認');
       renderOpeningCheck();
       $('routeSong').textContent = '「'+song.title+'」'+(silentBacking
-        ? '的伴奏音量為零。'+(risk ? '導唱仍可能從音響播出。' : '開吹前請調高伴奏音量。')
+        ? '的伴奏音量為零。'+(risk ? '導唱仍可能從音響播出。' : '')
         : !song.hasInst ? '會播放含人聲的 MV 原聲，導唱靜音後仍可能有人聲。'
         : risk ? '的導唱可能從音響播出。' : '準備就緒後即可開吹。');
       $('startMuted').hidden = !risk;
@@ -1966,7 +1986,7 @@
     if(phase === 'playing' && !stopArmed){
       stopArmed = setTimeout(function(){ stopArmed = 0; renderDeck(); }, 2500);
       renderDeck();
-      toast('再按一次停止，看板會回待機');
+      toast('再按一次停止，看板會回待機', false, true);
       return false;
     }
     if(stopArmed) $('toast').classList.remove('show');      // 已照做，提示不再停留
@@ -2378,7 +2398,7 @@
   function renderBar(t, d){
     var pct = d ? Math.min(100, t/d*100) : 0, bar = $('bar');
     $('fill').style.width = pct+'%'; $('knob').style.left = pct+'%';
-    setText($('tCur'), fmt(t)); setText($('tDur'), fmt(d));
+    setText($('tCur'), fmt(t)); setText($('tDur'), cur && d && canSeek() ? '剩 '+fmt(d-t) : fmt(d));
     setAttr(bar, 'aria-valuemax', Math.floor(d||0)); setAttr(bar, 'aria-valuenow', Math.floor(t||0));
     setAttr(bar, 'aria-valuetext', fmt(t)+' / '+fmt(d));
   }
