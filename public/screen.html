@@ -496,7 +496,7 @@
     countAt = c.at;
     var el = document.getElementById('countN');
     // 有 MV 時曲名在下方標題列，中央不重複。
-    document.getElementById('countTitle').innerHTML = currentSong ? '即將演奏<span>《'+esc(currentSong.title)+'》</span>' : '';
+    document.getElementById('countTitle').innerHTML = currentSong ? '即將演奏<span>「'+esc(currentSong.title)+'」</span>' : '';
     renderPhase(c.n > 0 ? 'countdown' : 'playing');
     el.textContent = c.n > 0 ? c.n : 'GO';
     box.classList.add('on');
