@@ -50,7 +50,7 @@
   #guard input,#skipLabel input,#orderLabel input{accent-color:var(--accent); width:19px; height:19px; margin:0}
   #guard[hidden],#skipLabel[hidden],.controls[hidden],.quota[hidden]{display:none}
   #options,.settings button{background:#161e30; border:1px solid #455471; border-radius:10px; min-height:46px; padding:0 14px; font-size:15px}
-  #options small{display:block; font-size:12px; color:#bcd3f7}
+  #options small{display:block; font-size:13px; color:#bcd3f7}
   #options small[hidden]{display:none}
   #options[aria-expanded=true],#options.changed{color:#d4e5ff; border-color:#6587b8}
   .settings:not([hidden]){display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin:10px 12px 0}
@@ -65,7 +65,9 @@
   #voteAmount input:checked+span{background:#3a2f1c; border-color:var(--accent); color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent)}
   #voteAmount input:focus-visible+span{outline:3px solid #8fc1ff; outline-offset:2px}
   #toast{flex:1 1 150px; min-width:0; overflow-wrap:anywhere; line-height:1.45; color:#91eaba}
-  #toast:empty,.quota:has(#toast:not(:empty)) #round{display:none!important}
+  #toast:empty,.quota:has(#toast:not(:empty)) :is(#round,#rule){display:none!important}
+  /* 投票成功只占同一行，清單不會跳動。 */
+  #toast.ok{flex-basis:90px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
   #voteDialog{background:var(--card); color:var(--ink); border:1px solid #846932; padding:22px;
     width:min(410px,90vw); border-radius:18px; overflow-wrap:anywhere}
   #voteDialog::backdrop{background:#05080fce}
@@ -110,7 +112,7 @@
   .song.sending .add{font-size:18px; opacity:1}
   #retry:disabled{opacity:.8; cursor:wait}
   .song{display:flex; align-items:center; text-align:left; gap:clamp(9px,2vw,18px);
-    width:100%; border:1px solid var(--line); border-radius:14px; padding:12px clamp(10px,2vw,18px); min-height:70px;
+    width:100%; border:1px solid var(--line); border-radius:14px; padding:12px clamp(10px,2vw,18px); min-height:76px;
     background:var(--card); font-size:18px; font-weight:650; font-variant-numeric:tabular-nums;
     scroll-margin-block:190px 80px; transition:background .15s,border-color .15s}
   .song.lead{background:linear-gradient(115deg,#372d1d,#1e2030 75%); border-color:#80622a}
@@ -124,7 +126,7 @@
   .lead :is(.rank,.v b){color:var(--accent)}
   .t{flex:1; min-width:0; line-height:1.4; overflow-wrap:anywhere}
   .t small[hidden]{display:none}
-  .t small{display:block; font-size:13px; font-weight:500; color:var(--dim); margin-top:3px}
+  .t small{display:block; font-size:14px; font-weight:500; color:var(--dim); margin-top:3px}
   .t .mine{color:#bcd3f7}
   .v{font-size:13px; font-weight:500; color:var(--dim); white-space:nowrap}
   .v b{font-size:19px; font-weight:700; margin-right:4px; color:var(--ink)}
@@ -176,10 +178,10 @@
     .quota{font-size:14px; margin-bottom:8px}
     #dots i{width:10px}
     #list{gap:6px}
-    .song{font-size:17px; min-height:62px; padding-block:9px}
+    .song{font-size:17px; min-height:68px; padding-block:9px}
     .add{min-width:44px; height:34px; font-size:14px}
   }
-  @media(max-width:359px){body:has(#now:not([hidden])) #dots{display:none} #browse button{padding-inline:3px} #guard{font-size:13px}.controls{padding-inline:8px;gap:4px}.search{min-width:110px}}
+  @media(max-width:359px){body:has(#now:not([hidden])) #dots,.quota:has(#toast.ok:not(:empty)) #dots{display:none} #browse button{padding-inline:3px} #guard{font-size:13px}.controls{padding-inline:8px;gap:4px}.search{min-width:110px}}
   @media(max-height:560px){.tools{position:static}.song{scroll-margin-top:10px}}
   @media(prefers-reduced-motion:no-preference){
     .bump{animation:bump .45s ease}
@@ -195,14 +197,14 @@
     <path stroke="url(#gold)" stroke-width="5" stroke-linecap="round" d="M4 38v4 M12 34v12 M20 29v22 M28 36v8 M36 22v36 M44 12v56 M52 25v30 M60 32v16 M68 19v42 M76 6v68 M84 25v30 M92 36v8 M100 29v22 M108 15v50 M116 24v32 M124 35v10 M132 28v24 M140 21v38 M148 30v20 M156 37v6 M164 33v14 M172 38v4"/>
   </svg>
   <h1>點一首歌</h1>
-  <p id="hint">點歌名後確認投票，可以重複投給同一首。</p>
+  <p id="hint">點歌名投票，可重投同曲。下一首由演奏者決定。</p>
 </header>
 <div id="now" hidden><b id="phase">正在吹</b><span id="nowTitle"></span></div>
 <div id="offline" role="alert" hidden><span><b id="retryTitle"></b><span id="retryMessage"></span></span><button id="retry">立即重連</button></div>
 <div class="tools">
   <div id="storageWarning" role="alert" hidden>目前只能看排行。請允許此網站儲存資料後重新整理，才能記住你的票數。</div>
   <div class="quota">
-    <span id="dots" aria-hidden="true"></span><span id="quotaText" role="status">正在取得票數…</span>
+    <span id="dots" aria-hidden="true"></span><span id="quotaText" role="status">正在取得票數…</span><span id="rule" hidden>· 可重投同曲</span>
     <span id="toast" role="status"></span><span id="round"></span>
   </div>
   <div id="receipt" hidden><p role="status"><b id="receiptTitle"></b><span id="receiptText"></span></p><button id="receiptClose" aria-label="關閉投票結果">✕</button></div>
@@ -260,7 +262,8 @@
 
   let checkVote;
   let data, pending, slow = false, polling = false, offline = false, timer;
-  function toast(msg){
+  function toast(msg, ok){
+    $('toast').classList.toggle('ok', !!ok);
     $('toast').textContent = msg;
     $('toast').title = msg;
     clearTimeout(timer);
@@ -290,7 +293,7 @@
   function explainVote(id){
     const song = data.songs.find(s => s.id === id);
     const playing = data.nowPlaying?.songId === id;
-    const impact = song?.played ? '這首本輪已演奏。加票會計入排行，不會列入下一首推薦。'
+    const impact = song?.played ? '這首本輪已演奏。加票會計入排行，但不會再排為下一首。'
       : playing ? '這首正在演出。加票會計入排行，不會自動安排重播。'
       : !song?.playable ? '這首還在等補檔。加票會計入排行，補檔後才能演奏。' : '';
     setText($('voteImpact'),impact);
@@ -335,12 +338,12 @@
     const left = remaining > 0 && !!clientId;
     setText($('group'), data.group);
     setText($('round'), '第 ' + roundId + ' 輪');
-    const rule = nowPlaying && !offline && !(pending && slow) ? ' · 可重投同曲' : '';
+    $('rule').hidden = !nowPlaying || offline || !left || !!checkVote || !!(pending && slow);
     const quota = document.querySelector('.quota');
     quota.classList.toggle('wait', !!checkVote);
     quota.classList.toggle('stale', offline && !checkVote);
-    setText($('quotaText'), checkVote ? '餘票待確認' : offline ? '斷線前剩 '+remaining+' / '+maxVotes+' 票' : left ? '還有 ' + remaining + ' / ' + maxVotes + ' 票' + rule : '本輪已投完，等下一輪');
-    let hint = $('checkFirst').checked ? '點歌名後確認投票，可以重複投給同一首。' : '按 +1 直接投一票，點歌名會先確認。';
+    setText($('quotaText'), checkVote ? '餘票待確認' : offline ? '斷線前剩 '+remaining+' / '+maxVotes+' 票' : left ? '還有 ' + remaining + ' / ' + maxVotes + ' 票' : '本輪已投完，等下一輪');
+    let hint = $('checkFirst').checked ? '點歌名投票，可重投同曲。下一首由演奏者決定。' : '按 +1 直接投一票，點歌名會先確認。';
     if(offline) hint = '連線恢復後會自動更新票數。';
     else if(!songs.length) hint = '有歌可點時，清單會自動更新。';
     else if(!clientId) hint = '你可以搜尋歌名、查看即時票數。';
@@ -408,7 +411,7 @@
       if(mine) notes.push('✓ 你投了 ' + mine + ' 票');
       if(playing) notes.push(phase + (!disabled ? ' · 加票不會自動重播' : ''));
       if(s === leader && s.votes) notes.push('待演奏最高票');
-      if(!playing && s.played) notes.push(!disabled ? '本輪已演奏 · 加票不列入推薦' : '本輪已演奏');
+      if(!playing && s.played) notes.push(!disabled ? '本輪已演奏 · 加票不會再排下一首' : '本輪已演奏');
       if(!s.playable) notes.push(left && !offline ? '尚待補檔，可先投票，補檔後才能演奏' : '尚待補檔，補檔後才能演奏');
       detail.hidden = !notes.length;
       detail.className = playing ? (nowPlaying.phase === 'paused' ? 'paused' : 'live') : mine ? 'mine' : '';
@@ -605,7 +608,7 @@
         myVotes[songId] = (myVotes[songId] || 0) + count;
         data = {...data, myVotes, remaining:res.remaining, roundId:res.roundId};
         data.songs.find(s => s.id === songId).votes = res.votes;
-        toast('已投給「' + title + '」' + (count > 1 ? count + ' 票' : ''));
+        toast('✓ 已投 ' + count + ' 票給「' + title + '」', true);
         justVoted = songId;
         clearTimeout(justTimer);
         justTimer = setTimeout(() => { justVoted = null; render(); }, 1500);

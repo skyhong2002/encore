@@ -28,7 +28,7 @@
   @media(hover:hover){button:hover{border-color:var(--accent)}}
   button:active{background:#2b3249}
   button:disabled,button[aria-disabled=true]{opacity:.55; cursor:default; border-color:var(--line)}
-  :focus-visible{outline:3px solid #93c5ff; outline-offset:2px}
+  :focus-visible,.aimed{outline:3px solid #93c5ff; outline-offset:2px}
   .i{width:18px; height:18px; flex:0 0 auto; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round}
   .i.solid{fill:currentColor; stroke:none}
   .sr{position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap}
@@ -94,7 +94,7 @@
   #routeMute:disabled{display:none}
   #routeMute kbd{font-size:13px; color:inherit; background:transparent; border:1px solid currentColor}
   @media(min-width:860px) and (min-height:520px){
-    #routeBar{flex:0 0 clamp(265px,25vw,340px); font-size:15px}
+    #routeBar{flex:0 0 clamp(265px,25vw,340px); min-height:52px; font-size:15px}
   }
   @media(max-width:1099px),(max-height:519px){
     #routeMute kbd{display:none}
@@ -124,6 +124,7 @@
     #deckInfo{display:contents}
     #deckTitle{grid-area:title; padding-left:8px}
     #deckTitle #deckSong{order:1; flex:1 0 100%}
+    #deck:not([data-idle]) #deckSong{display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; white-space:normal; overflow-wrap:anywhere; line-height:1.25}
     #deck #scrub{grid-area:scrub; padding-inline:8px}
     #bar{margin-block:-6px}
     body[data-view=setup][data-recovering] #deckTitle{grid-column:1/-1}
@@ -162,7 +163,7 @@
     .entrance #qrMini{grid-column:1; grid-row:1/4; width:106px; height:106px}
     .entrance h2,.entrance .url,.entrance #wifi{grid-column:2; margin:0}
     .entrance #wifiForm{grid-column:1/-1}
-    .entrance .url{font-size:12px}
+    .entrance .url{font-size:14px}
     .entrance #qrMini[hidden]~*{grid-column:1/-1}
   }
   @media(min-width:1200px) and (min-height:860px){
@@ -371,6 +372,8 @@
     body[data-testfirst] #deck[data-phase=idle] #playBtn:not(:disabled){background:#223450; color:#d4e5ff; border:1px solid #6587b8}
     #side #setupTasks [data-fix=audio][data-action=test]:not(:disabled){background:var(--gold); border-color:var(--gold); color:var(--accent-ink); font-weight:800}
     #side #setupTasks [data-fix=audio][data-action=test]:not(:disabled)::before{color:var(--accent-ink)}
+    #deck[data-idle] #scrub,#deck[data-idle] #transport :is(#backBtn,#fwdBtn,#stopBtn,#finishBtn){display:none}
+    #deck[data-idle] #transport #playBtn{min-width:180px}
     #rankToggle{background:transparent; border-color:var(--line2); color:#c1d3ed; font-weight:600}
     #setupTasks{display:block; background:#161e30}
     header:has(#screenState:not(.connected,.lost)) #screenControls{display:none}
@@ -1293,7 +1296,7 @@
     if(this.classList.contains('retry')) retryGuide();
     else if(dev.guideLost){
       openGuideSetup();
-      if(!$('restoreGuide').hidden) $('restoreGuide').focus();
+      if(!$('restoreGuide').hidden) aim($('restoreGuide'));
       else if(!sharedOutput() && !testAudio){
         $('devTest').focus();
         $('devTest').click();
@@ -1327,7 +1330,7 @@
           $('views').querySelector('[data-view=setup]').click();
           expandAudio(true);
           renderDevStatus();
-          if(tonesSent()) $('checkSound').focus();
+          if(tonesSent()) aim($('checkSound'));
           else $('devTest').click();
         } else openGuideSetup();
         return;
@@ -1355,7 +1358,7 @@
     if(compact.matches) $('moreBtn').click();
     if(!$('mixer').classList.contains('practice')) $('practiceToggle').click();
     if(!beat) startBeat();
-    (beat ? $('beatTest') : $('offset')).focus();
+    if(beat) aim($('beatTest')); else $('offset').focus();
     $('offsetHelp').scrollIntoView({block:'center'});
   });
   $('practiceToggle').addEventListener('click', function(){
@@ -1402,7 +1405,7 @@
     setText($('restoreGuide'), earSent() ? '只有耳機聽到，解除靜音' : '聽到兩路，解除靜音');
     $('restoreSkip').hidden = !reconnected || readyToRestore || !!testAudio;
     $('devTest').disabled = shared || (!!cur && !dev.guideLost);
-    if(!$('devTest')._busy) setText($('devTest'), shared ? '分流後可測試' : cur ? (dev.guideLost ? (readyToRestore ? '再測耳機' : '只測耳機') : '停止後可測試') : '測試兩路');
+    if(!$('devTest')._busy) setText($('devTest'), shared ? '分流後可測試' : cur ? (dev.guideLost ? (readyToRestore ? '再測耳機' : '只測耳機') : '停止後可測試') : readyToRestore || dev.confirmed ? '再測一次' : '測試兩路');
     if(dev.guideLost) add(sharedOutput() ? 'err' : 'warn',sharedOutput() ? '耳機已中斷，導唱已靜音。'+(missing ? '接回耳機後，按下方按鈕重新讀取。' : '請接回耳機並選擇不同輸出。') : readyToRestore
       ? earSent() ? '導唱仍靜音。剛才的高音只在耳機聽到嗎？' : '導唱仍靜音。低音在音響、高音在耳機嗎？'
       : cur ? '耳機已接回，導唱仍靜音。送一聲短音到耳機核對，伴奏不中斷。'
@@ -1422,7 +1425,8 @@
     var step = dev.confirmed ? '兩路已確認' : awaitingSound ? '低音在音響、高音在耳機嗎？'
       : testing ? '測試中 · 先音響，再耳機' : dev.test && dev.test.length === 2 ? '測試未完成，請檢查音量和裝置。' : '已分流，尚未測試';
     $('testResult').hidden = !split || quiet;
-    $('adjustOffset').hidden = !split || quiet || !tonesSent();
+    $('adjustOffset').hidden = !split || quiet || !tonesSent() || (!dev.confirmed && !cur);      // 先核對兩路，再談同步
+    $('devRefresh').hidden = readyToRestore || (!!awaitingSound && !cur);
     setText($('adjustOffset'), cur ? '聲音不同步？調整導唱偏移' : '聲音不同步？試聽節拍並調整');
     $('testResult').classList.toggle('confirmed', dev.confirmed);
     setText($('testResult'), step);
@@ -1474,7 +1478,7 @@
     var inPanel = !$('audioPanel').hidden && !!$('volA').valueAsNumber;
     var pending = issues.filter(function(issue){ return issue !== '音訊' || !(exposed || dev.guideLost || inPanel); });
     setText($('tasksCount'), dropped ? '等候重新連線' : issues.length === 1 && issues[0] === '音訊' && !dev.guideLost && $('volA').valueAsNumber && (awaitingSound || needsTest)
-      ? (awaitingSound ? '等你核對聲音' : '尚未測試兩路') : issues.length ? '還差 '+issues.map(function(x){
+      ? (awaitingSound ? '等你核對聲音' : '尚未測試兩路') : issues.length > 1 && !cur && !compact.matches && pending.length === issues.length ? '還差 '+issues.length+' 項' : issues.length ? '還差 '+issues.map(function(x){
       return x !== '音訊' ? x : dev.guideLost ? '耳機' : !$('volA').valueAsNumber ? '伴奏音量' : awaitingSound ? '核對聲音' : needsTest ? '測試兩路' : '耳機';
     }).join('、') : quiet ? '導唱關閉' : '全部就緒');
     // 演奏中只留一行，異常由音訊區自己展開。
@@ -1632,7 +1636,7 @@
   }
   $('soundWrong').addEventListener('click', function(){
     soundChoices($('soundChoices').hidden);
-    if(!$('soundChoices').hidden) [].find.call($('soundChoices').querySelectorAll('button'), function(b){ return !b.hidden; }).focus();
+    if(!$('soundChoices').hidden) aim([].find.call($('soundChoices').querySelectorAll('button'), function(b){ return !b.hidden; }));
   });
   $('soundChoices').addEventListener('click', function(e){
     var b = e.target.closest('[data-wrong]');
@@ -1697,8 +1701,8 @@
         renderDevStatus();
         setTimeout(renderDevStatus);      // busy 還原文字後，改成目前可做的下一步
         if(document.activeElement.matches('#devTest,#testAgain,[data-fix=audio],body')){
-          if(!$('restoreGuide').hidden) $('restoreGuide').focus();
-          else if(!$('checkSound').hidden) $('checkSound').focus();
+          if(!$('restoreGuide').hidden) aim($('restoreGuide'));
+          else if(!$('checkSound').hidden) aim($('checkSound'));
         }
       });
     });
@@ -1859,6 +1863,14 @@
     $('checkScreen').classList.toggle('ready', !!connected);
     $('checkWifi').classList.toggle('ready', !!(state && state.wifiName));
     $('checkAudio').classList.toggle('ready', !!$('volA').valueAsNumber && !dev.guideLost && (quiet || (separate && dev.confirmed)));
+  }
+  // Enter 只負責開吹。正在演奏的歌要停，用空白鍵或按鈕。
+  function enterSong(song){
+    if(cur && cur.id === song.id && phase !== 'paused'){
+      toast('「'+song.title+'」'+(phase === 'playing' ? '正在演奏，要暫停請按空白鍵' : '正在準備，要取消請按空白鍵'));
+      return;
+    }
+    startSong(song);
   }
   function startSong(song, confirmed, resume){
     if(dropped){ toast('伺服器重連後才能載入歌曲', true); return; }
@@ -2241,8 +2253,8 @@
   function toggleMute(silent){
     if(muted() && dev.guideLost && !sharedOutput()){
       openGuideSetup();
-      if(!$('restoreGuide').hidden) $('restoreGuide').focus();
-      else $('devTest').focus();
+      if(!$('restoreGuide').hidden) aim($('restoreGuide'));
+      else aim($('devTest'));
       return;
     }
     if(muted() && sharedOutput()){
@@ -2609,7 +2621,9 @@
     if(!list.some(function(s){ return s.id === selId; })){
       selId = (!q && leader ? leader : list[0]).id;
     }
-    setText($('searchHint'), (lastStop && lastStop.id===selId ? 'Enter 繼續「' : 'Enter 播放「')+list.find(function(s){return s.id===selId;}).title+'」'+(cur?'，改播前會確認':''));
+    var picked = '「'+list.find(function(s){return s.id===selId;}).title+'」', same = cur && cur.id === selId;
+    setText($('searchHint'), same && phase !== 'paused' ? picked+(phase === 'playing' ? '正在演奏' : '正在準備')
+      : same || (lastStop && lastStop.id===selId) ? 'Enter 繼續'+picked : 'Enter 播放'+picked+(cur?'，改播前會確認':''));
     list.forEach(function(s, i){
       var li = next[s.id] = rows[s.id] || makeRow(s.id);
       fillRow(li, s, leader === s && !!s.votes, ranks.get(s.id));
@@ -2667,7 +2681,7 @@
     }
     if(e.key==='Enter' && !e.repeat){
       var s = visibleSongs().find(function(song){return song.id===selId;});
-      if(s){ selId=s.id; renderSongs(); startSong(s); this.blur(); }
+      if(s){ selId=s.id; renderSongs(); enterSong(s); this.blur(); }
       else if(this.value.trim()) toast('沒有符合的歌，試試更短的關鍵字');
     }
     if(e.key==='Escape') this.blur();
@@ -2939,7 +2953,16 @@
     setAttr(this, 'aria-checked', keysOn);
     toast(keysOn ? '快捷鍵已開啟' : '快捷鍵已關閉，請用按鈕操作');
   });
-  document.addEventListener('pointerdown', function(){ byKey = false; }, true);
+  // 程式帶到下一步按鈕時，空白鍵與 Enter 就按那一顆。演奏中用滑鼠操作則不搶焦點，空白鍵仍是暫停。
+  var aimed = null;
+  function aim(el){
+    if(cur && !byKey){ el.scrollIntoView({block:'nearest'}); return; }
+    el.focus();
+    aimed = el; el.classList.add('aimed');
+  }
+  function unaim(){ if(aimed) aimed.classList.remove('aimed'); aimed = null; }
+  document.addEventListener('focusout', unaim, true);
+  document.addEventListener('pointerdown', function(){ byKey = false; unaim(); }, true);
   // 用滑鼠或手指拖過的滑桿不留焦點，方向鍵才會照說明運作。Tab 走到的滑桿不受影響。
   document.addEventListener('pointerup', function(){
     var t = document.activeElement;
@@ -2973,11 +2996,11 @@
     }
     if(k===' ' || k==='Enter'){
       var btn = t.closest && t.closest('button,a');
-      if(byKey && btn && !btn.classList.contains('pick')) return;
+      if((byKey || btn && btn === aimed) && btn && !btn.classList.contains('pick')) return;
       e.preventDefault(); swallowUp = k===' ';
       if(e.repeat) return;
       if(k===' '){ togglePlay(); return; }
-      var s = visibleSongs().find(function(x){return x.id===selId;}); if(s) startSong(s);
+      var s = visibleSongs().find(function(x){return x.id===selId;}); if(s) enterSong(s);
     }
     else if(k==='ArrowRight'){ e.preventDefault(); nudge(5); }
     else if(k==='ArrowLeft'){ e.preventDefault(); nudge(-5); }
