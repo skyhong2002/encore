@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { Store } = require('../server/state');
+const { Store, UNDO_RESET_MS } = require('../server/state');
 
 function createStore(t) {
   const store = new Store({ file: null });
@@ -24,14 +24,36 @@ test('清票後可整輪還原票數、個人票數和已演奏標記，只能�
   assert.equal(store.undoReset(1), false);
 });
 
-test('新一輪有投票或演奏紀錄後不能還原', t => {
+test('限時內還原會併回新票，每人仍以三票為限，並保留新的演奏紀錄', t => {
+  const store = createStore(t);
+  store.vote('a', 'viewer', 2);
+  store.markPlayed('a');
+  store.resetRound();
+  store.vote('b', 'viewer', 3);
+  store.vote('b', 'other');
+  store.markPlayed('b');
+  assert.equal(store.undoReset(2), true);
+  assert.equal(store.voteCount('a'), 2);
+  assert.equal(store.voteCount('b'), 2);
+  assert.equal(store.remaining('viewer'), 0);
+  assert.equal(store.remaining('other'), 2);
+  assert.deepEqual([...store.played], ['a', 'b']);
+});
+
+test('超過兩分鐘不能還原，新一輪的票不受影響', t => {
   const store = createStore(t);
   store.vote('a', 'viewer');
   store.resetRound();
   store.vote('b', 'viewer');
-  assert.equal(store.undoReset(2), false);
+  assert.equal(store.undoReset(2, Date.now() + UNDO_RESET_MS + 1), false);
+  assert.equal(store.roundId, 2);
   assert.equal(store.voteCount('b'), 1);
-  store.resetRound();
-  store.markPlayed('a');
-  assert.equal(store.undoReset(3), false);
+});
+
+test('一次投多票不會超過餘票，超過時整筆不計', t => {
+  const store = createStore(t);
+  assert.deepEqual(store.vote('a', 'viewer', 2), { ok: true, remaining: 1 });
+  assert.deepEqual(store.vote('a', 'viewer', 2), { ok: false, reason: 'limit', remaining: 1 });
+  assert.equal(store.voteCount('a'), 2);
+  assert.deepEqual(store.vote('a', 'viewer'), { ok: true, remaining: 0 });
 });

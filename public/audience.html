@@ -55,6 +55,15 @@
   #options[aria-expanded=true],#options.changed{color:#d4e5ff; border-color:#6587b8}
   .settings:not([hidden]){display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin:10px 12px 0}
   #skipLabel{margin-top:8px}
+  #voteAmount{display:flex; gap:8px; border:0; margin:14px 0 0; padding:0}
+  #voteAmount[hidden],#voteAmount label[hidden]{display:none}
+  #voteAmount+#voteSummary{margin-top:14px}
+  #voteAmount legend{font-size:14px; font-weight:600; color:#d7e3f8; padding:0; margin-bottom:6px}
+  #voteAmount label{flex:1; position:relative; cursor:pointer}
+  #voteAmount input{position:absolute; inset:0; width:100%; height:100%; margin:0; opacity:0; cursor:pointer}
+  #voteAmount span{display:grid; place-items:center; min-height:44px; border:1px solid #485977; border-radius:12px; background:#1a2336; font-weight:650}
+  #voteAmount input:checked+span{background:#3a2f1c; border-color:var(--accent); color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent)}
+  #voteAmount input:focus-visible+span{outline:3px solid #8fc1ff; outline-offset:2px}
   #toast{flex:1 1 150px; min-width:0; overflow-wrap:anywhere; line-height:1.45; color:#91eaba}
   #toast:empty,.quota:has(#toast:not(:empty)) #round{display:none!important}
   #voteDialog{background:var(--card); color:var(--ink); border:1px solid #846932; padding:22px;
@@ -207,6 +216,11 @@
 <dialog id="voteDialog" aria-labelledby="voteTitle" aria-describedby="voteCounts voteSummary voteImpact">
   <h2 id="voteTitle" tabindex="-1" autofocus></h2>
   <div id="voteCounts"><span>全場共 <b id="allVotes"></b></span><span>你已投這首 <b id="yours"></b></span></div>
+  <fieldset id="voteAmount"><legend>這次投幾票</legend>
+    <label><input type="radio" name="amount" value="1" checked><span>1 票</span></label>
+    <label><input type="radio" name="amount" value="2"><span>2 票</span></label>
+    <label><input type="radio" name="amount" value="3"><span>3 票</span></label>
+  </fieldset>
   <p id="voteSummary"></p>
   <p id="voteImpact" hidden></p>
   <label id="skipLabel"><input id="skip" type="checkbox">這輪不再確認，按鈕改成 +1 直接投票</label>
@@ -260,6 +274,8 @@
     filter = button.dataset.list;
     render();
   });
+  function voteAmount(){ return Number($('voteAmount').querySelector('input:checked').value); }
+  $('voteAmount').addEventListener('change', () => { if(chosen) explainVote(chosen.songId); });
   function explainVote(id){
     const song = data.songs.find(s => s.id === id);
     const playing = data.nowPlaying?.songId === id;
@@ -270,7 +286,14 @@
     $('voteImpact').hidden = !impact;
     setText($('allVotes'),(song?.votes || 0)+' 票');
     setText($('yours'),(data.myVotes[id]||0)+' 票');
-    setText($('voteSummary'),'投出後，本輪還剩 '+(data.remaining-1)+' 票。送出後無法撤回。');
+    // 還有兩票以上才需要選。票數變動時，超出餘票的選擇改回一票。
+    const amounts = [...$('voteAmount').querySelectorAll('input')];
+    $('voteAmount').hidden = data.remaining < 2;
+    amounts.forEach(input => { input.parentNode.hidden = Number(input.value) > data.remaining; });
+    if(voteAmount() > data.remaining) amounts[0].checked = true;
+    const amount = voteAmount(), left = data.remaining - amount;
+    setText($('voteSummary'),(left ? '投出後，本輪還剩 '+left+' 票。' : '投出後，本輪的票就用完了。')+'送出後無法撤回。');
+    setText($('castVote'), amount > 1 ? '投 '+amount+' 票' : '投一票');
   }
   function render(){
     const empty = !data?.songs.length;
@@ -329,6 +352,7 @@
     const buttons = new Map(Array.from(list.querySelectorAll('button.song'), b => [b.dataset.id,b]));
     const leader = nextPlayable(songs, nowPlaying?.songId);
     const ranks = new Map([...songs].sort(compareSongs).map((s,i) => [s.id, i+1]));
+    const ranked = songs.some(s => s.votes);      // 零票時沒有名次
     let shown = 0;
     songs.forEach(s => {
       const rank = ranks.get(s.id);
@@ -352,7 +376,7 @@
       const held = !!pending && (slow || pending === s.id);
       const disabled = !left || offline || held;
       btn.setAttribute('aria-disabled', disabled);
-      setText(btn.querySelector('.rank'), String(rank).padStart(2,'0'));
+      setText(btn.querySelector('.rank'), ranked ? String(rank).padStart(2,'0') : '–');
       setText(btn.querySelector('.add'), pending===s.id ? '…' : btn.classList.contains('just') ? '✓ 已投' : held || offline ? '稍候' : direct && !btn.classList.contains('resolved') ? '+1' : '投票');
       setText(btn.querySelector('.t span'),s.title);
       const detail = btn.querySelector('small');
@@ -369,11 +393,11 @@
       const votes = btn.querySelector('b');
       if(votes.textContent && Number(votes.textContent) < s.votes) btn.querySelector('.v').classList.add('bump');
       setText(votes,String(s.votes));
-      btn.setAttribute('aria-label', [s.title,'第 ' + rank + ' 名',s.votes + ' 票', ...notes, offline ? '暫停投票' : disabled ? '' : !direct || btn.classList.contains('resolved') ? '確認投票' : '投一票'].join(' '));
+      btn.setAttribute('aria-label', [s.title, ranked ? '第 ' + rank + ' 名' : '尚無名次',s.votes + ' 票', ...notes, offline ? '暫停投票' : disabled ? '' : !direct || btn.classList.contains('resolved') ? '確認投票' : '投一票'].join(' '));
       if(list.children[shown] !== btn) list.insertBefore(btn, list.children[shown] || null);
       shown++;
     });
-    if(offline || locked) $('total').dataset.state = offline ? '暫停更新' : '順序已固定';
+    if(offline || locked || !ranked) $('total').dataset.state = offline ? '暫停更新' : locked ? '順序已固定' : '等待第一票';
     else delete $('total').dataset.state;
     setText($('total'), query || filter !== 'all' ? shown + ' / ' + songs.length + ' 首' : songs.length + ' 首');
     if(!shown){
@@ -493,7 +517,7 @@
       return;
     }
     if($('skip').checked) $('checkFirst').checked = false;
-    cast(choice.songId, choice.title);
+    cast(choice.songId, choice.title, voteAmount());
   });
   $('list').addEventListener('click', e => {
     if(e.target.hasAttribute("data-show-all")){
@@ -516,6 +540,7 @@
     if(!direct && clientId && !offline && data.remaining){
       chosen = {songId, title, round:data.roundId};
       $('voteTitle').textContent = '投給《'+title+'》？';
+      $('voteAmount').querySelector('input').checked = true;
       explainVote(songId);
       $('skipLabel').hidden = data.remaining <= 1 || !$('checkFirst').checked;
       $('skip').checked = false;
@@ -525,7 +550,7 @@
     }
     cast(songId, title);
   });
-  async function cast(songId,title){
+  async function cast(songId,title,count = 1){
     if(pending) return;
     if(!clientId || offline || !data.remaining){
       toast(!clientId ? '請允許儲存資料後重新整理' : offline ? '等連線恢復再投票' : '本輪已投完，下一輪會自動補票');
@@ -540,20 +565,20 @@
     try{
       const res = await request('/api/vote', {
         method:'POST', headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({songId,clientId,roundId:data.roundId})
+        body:JSON.stringify({songId,clientId,count,roundId:data.roundId})
       });
       if(res.ok){
         const myVotes = res.roundId === data.roundId ? {...data.myVotes} : {};
-        myVotes[songId] = (myVotes[songId] || 0) + 1;
+        myVotes[songId] = (myVotes[songId] || 0) + count;
         data = {...data, myVotes, remaining:res.remaining, roundId:res.roundId};
         data.songs.find(s => s.id === songId).votes = res.votes;
-        toast('已投給《' + title + '》');
+        toast('已投給《' + title + '》' + (count > 1 ? count + ' 票' : ''));
         justVoted = songId;
         clearTimeout(justTimer);
         justTimer = setTimeout(() => { justVoted = null; render(); }, 1800);
       } else if(res.reason === 'limit'){
-        data = {...data,remaining:0};
-        toast('本輪的票已投完');
+        data = {...data,remaining:res.remaining};
+        toast(res.remaining ? '只剩 ' + res.remaining + ' 票，請重新選擇票數' : '本輪的票已投完');
       } else toast(res.error || '投票失敗，請再試一次');
     } catch(err){
       offline = true;

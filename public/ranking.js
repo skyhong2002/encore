@@ -1,8 +1,8 @@
 'use strict';
 
-// 排名保留全部歌曲。推薦只看本輪尚未演奏、有檔案且目前未播放的歌。
+// 排名保留全部歌曲，同票時缺檔的排後面。推薦只看本輪尚未演奏、有檔案且目前未播放的歌。
 function compareSongs(a, b) {
-  return b.votes - a.votes || a.title.localeCompare(b.title, 'zh-Hant');
+  return b.votes - a.votes || (a.playable === false) - (b.playable === false) || a.title.localeCompare(b.title, 'zh-Hant');
 }
 
 function nextPlayable(songs, currentId, played) {

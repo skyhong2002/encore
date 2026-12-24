@@ -5,6 +5,7 @@ const path = require('path');
 const { compareSongs } = require('../public/ranking');
 
 const MAX_VOTES_PER_CLIENT = 3;
+const UNDO_RESET_MS = 120000;     // 誤按清票後可復原的時間
 
 class Store {
   constructor({ file }) {
@@ -15,7 +16,7 @@ class Store {
     this.played = new Set();
     this.playedMarks = new Map();
     this.roundId = 1;
-    this.lastRound = null;         // 剛清掉的一輪，新一輪有人投票或演奏後就不能復原
+    this.lastRound = null;         // 剛清掉的一輪，限時內可復原
     this.dirty = false;
     this.load();
     this.timer = setInterval(() => this.flush(), 3000);
@@ -57,17 +58,17 @@ class Store {
     }
   }
 
-  vote(songId, clientId) {
+  vote(songId, clientId, count = 1) {
     const used = this.clientVotes.get(clientId) || {};
     const total = Object.values(used).reduce((a, b) => a + b, 0);
-    if (total >= MAX_VOTES_PER_CLIENT) {
-      return { ok: false, reason: 'limit', remaining: 0 };
+    if (total + count > MAX_VOTES_PER_CLIENT) {
+      return { ok: false, reason: 'limit', remaining: Math.max(0, MAX_VOTES_PER_CLIENT - total) };
     }
-    this.votes.set(songId, (this.votes.get(songId) || 0) + 1);
-    used[songId] = (used[songId] || 0) + 1;
+    this.votes.set(songId, (this.votes.get(songId) || 0) + count);
+    used[songId] = (used[songId] || 0) + count;
     this.clientVotes.set(clientId, used);
     this.dirty = true;
-    return { ok: true, remaining: MAX_VOTES_PER_CLIENT - (total + 1) };
+    return { ok: true, remaining: MAX_VOTES_PER_CLIENT - (total + count) };
   }
 
   remaining(clientId) {
@@ -99,7 +100,7 @@ class Store {
 
   resetRound() {
     this.lastRound = {
-      roundId: this.roundId, votes: new Map(this.votes), clientVotes: new Map(this.clientVotes), played: new Set(this.played),
+      at: Date.now(), roundId: this.roundId, votes: new Map(this.votes), clientVotes: new Map(this.clientVotes), played: new Set(this.played),
     };
     this.votes.clear();
     this.clientVotes.clear();
@@ -110,13 +111,25 @@ class Store {
     this.flush(true);
   }
 
-  // 誤按清票時，在新一輪的第一票或第一首演奏紀錄前可整輪還原。
-  undoReset(roundId) {
+  // 誤按清票時，限時內可還原上一輪。期間的新票併回，每人仍以三票為限，演奏紀錄也保留。
+  undoReset(roundId, now = Date.now()) {
     const last = this.lastRound;
-    if (!last || roundId !== this.roundId || this.votes.size || this.played.size) return false;
+    if (!last || roundId !== this.roundId || now - last.at > UNDO_RESET_MS) return false;
+    for (const [clientId, added] of this.clientVotes) {
+      const used = { ...last.clientVotes.get(clientId) };
+      let left = MAX_VOTES_PER_CLIENT - Object.values(used).reduce((a, b) => a + b, 0);
+      for (const [songId, count] of Object.entries(added)) {
+        const kept = Math.min(count, left);
+        if (kept <= 0) continue;
+        left -= kept;
+        used[songId] = (used[songId] || 0) + kept;
+        last.votes.set(songId, (last.votes.get(songId) || 0) + kept);
+      }
+      last.clientVotes.set(clientId, used);
+    }
     this.votes = last.votes;
     this.clientVotes = last.clientVotes;
-    this.played = last.played;
+    this.played = new Set([...last.played, ...this.played]);
     this.roundId = last.roundId;
     this.lastRound = null;
     this.dirty = true;
@@ -145,4 +158,4 @@ class Store {
   }
 }
 
-module.exports = { Store, MAX_VOTES_PER_CLIENT };
+module.exports = { Store, MAX_VOTES_PER_CLIENT, UNDO_RESET_MS };

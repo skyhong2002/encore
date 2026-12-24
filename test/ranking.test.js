@@ -40,3 +40,8 @@ test('看板排行保留缺檔歌與已演奏歌，推薦與曲庫使用相同�
   assert.equal(nextPlayable(rows, 'live').id, nextPlayable(songs, 'live').id);
   assert.equal(nextPlayable(store.leaderboard(songs, 2), 'live'), null);
 });
+
+test('同票時缺檔的歌排在可播放的後面', () => {
+  const tied = [{ id: 'x', title: 'A', votes: 0, playable: false }, { id: 'y', title: 'B', votes: 0, playable: true }];
+  assert.deepEqual([...tied].sort(compareSongs).map(s => s.id), ['y', 'x']);
+});

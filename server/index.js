@@ -5,7 +5,7 @@ const path = require('path');
 const express = require('express');
 const QRCode = require('qrcode');
 const { Library, cleanTitle } = require('./library');
-const { Store, MAX_VOTES_PER_CLIENT } = require('./state');
+const { Store, MAX_VOTES_PER_CLIENT, UNDO_RESET_MS } = require('./state');
 
 const ROOT = path.resolve(__dirname, '..');
 const PORT = parseInt(process.env.PORT || '8080', 10);
@@ -145,13 +145,14 @@ app.get('/api/events', (req, res) => {
 });
 
 app.post('/api/vote', (req, res) => {
-  const { songId, clientId, roundId } = req.body || {};
+  const { songId, clientId, roundId, count = 1 } = req.body || {};
   if (roundId !== undefined && roundId !== store.roundId) {
     return res.status(409).json({ ok:false, error:'已換輪，這票沒有送出。請重新點歌。' });
   }
   if (!songId || !clientId) return res.status(400).json({ ok: false, error: 'songId 與 clientId 必填' });
+  if (!Number.isInteger(count) || count < 1 || count > MAX_VOTES_PER_CLIENT) return res.status(400).json({ ok: false, error: '票數不正確，請重新選擇。' });
   if (!library.get(songId)) return res.status(404).json({ ok: false, error: '查無此曲' });
-  const result = store.vote(String(songId), String(clientId));
+  const result = store.vote(String(songId), String(clientId), count);
   broadcastState();
   res.json({ ...result, votes: store.voteCount(songId), roundId: store.roundId });
 });
@@ -269,12 +270,12 @@ app.post('/api/round/reset', (req, res) => {
   store.resetRound();
   stoppedId = null;
   broadcastState();
-  res.json({ ok: true, roundId: store.roundId });
+  res.json({ ok: true, roundId: store.roundId, undoMs: UNDO_RESET_MS });
 });
 
 app.post('/api/round/undo', (req, res) => {
   if (!store.undoReset((req.body || {}).roundId)) {
-    return res.status(409).json({ ok: false, error: '新一輪已經開始，無法復原上一輪。' });
+    return res.status(409).json({ ok: false, error: '已超過復原時間，上一輪無法恢復。' });
   }
   broadcastState();
   res.json({ ok: true, roundId: store.roundId });

@@ -386,12 +386,12 @@
       el.innerHTML = '<li class="none">曲庫準備中<br>曲目上架後就能點歌</li>';
       return;
     }
-    var html = '', lead = nextPlayable(rows, playing && playing.songId);
+    var html = '', lead = nextPlayable(rows, playing && playing.songId), ranked = rows.some(function(r){ return r.votes; });
     for(var i=0;i<Math.min(rows.length,limit);i++){
       var r = rows[i];
       var live = playing && playing.songId === r.id;
       html += '<li data-id="'+r.id+'" class="'+(Array.from(r.title).length > 9 ? 'long ' : '')+(live ? '' : r.played ? 'done' : r === lead && r.votes ? 'lead' : '')+'">'
-        + '<span class="n">'+String(i+1).padStart(2,'0')+'</span>'
+        + '<span class="n">'+(ranked ? String(i+1).padStart(2,'0') : '–')+'</span>'
         + '<span class="ti">'+esc(r.title)+'</span>'
         + (live ? '<span class="playingMark">演奏中</span>' : r.played ? '<span class="played">已演奏</span>'
           : !r.playable ? '<span class="played">待補檔</span>'
@@ -426,7 +426,8 @@
     document.body.classList.remove('disconnected');
     document.body.classList.toggle('empty', !s.songs.length);
     document.getElementById('group').textContent = s.group || '竹韻口琴社';
-    document.getElementById('scope').textContent = s.songs.length > 8 ? '即時排行前八名' : '即時排行';
+    var waiting = s.songs.length && !s.songs.some(function(song){ return song.votes; });
+    document.getElementById('scope').textContent = waiting ? '等待第一票' : s.songs.length > 8 ? '即時排行前八名' : '即時排行';
     document.getElementById('ridBig').textContent = '第 ' + s.roundId + ' 輪 · 共 ' + s.songs.length + ' 首';
     var url = s.publicUrl;
     var qr = '/api/qr.png?url=' + encodeURIComponent(url);
@@ -445,7 +446,7 @@
     document.getElementById('urlBig').textContent = url.replace(/^https?:\/\//,'');
 
     document.getElementById('urlSmall').textContent = document.getElementById('urlBig').textContent;
-    document.getElementById('ridSmall').textContent = '第 ' + s.roundId + (s.songs.length > 5 ? ' 輪 · 即時排行前五名' : ' 輪 · 即時排行');
+    document.getElementById('ridSmall').textContent = '第 ' + s.roundId + (waiting ? ' 輪 · 等待第一票' : s.songs.length > 5 ? ' 輪 · 即時排行前五名' : ' 輪 · 即時排行');
     renderRank(document.getElementById('rankBig'), s.leaderboard, 8);
     renderRank(document.getElementById('rankSmall'), s.leaderboard, 5, s.nowPlaying);
     firstPaint = false;
