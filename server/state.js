@@ -15,6 +15,7 @@ class Store {
     this.played = new Set();
     this.playedMarks = new Map();
     this.roundId = 1;
+    this.lastRound = null;         // 剛清掉的一輪，新一輪有人投票或演奏後就不能復原
     this.dirty = false;
     this.load();
     this.timer = setInterval(() => this.flush(), 3000);
@@ -97,6 +98,9 @@ class Store {
   }
 
   resetRound() {
+    this.lastRound = {
+      roundId: this.roundId, votes: new Map(this.votes), clientVotes: new Map(this.clientVotes), played: new Set(this.played),
+    };
     this.votes.clear();
     this.clientVotes.clear();
     this.played.clear();
@@ -104,6 +108,20 @@ class Store {
     this.roundId += 1;
     this.dirty = true;
     this.flush(true);
+  }
+
+  // 誤按清票時，在新一輪的第一票或第一首演奏紀錄前可整輪還原。
+  undoReset(roundId) {
+    const last = this.lastRound;
+    if (!last || roundId !== this.roundId || this.votes.size || this.played.size) return false;
+    this.votes = last.votes;
+    this.clientVotes = last.clientVotes;
+    this.played = last.played;
+    this.roundId = last.roundId;
+    this.lastRound = null;
+    this.dirty = true;
+    this.flush(true);
+    return true;
   }
 
   addManualTitle(title) {

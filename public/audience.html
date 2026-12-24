@@ -120,6 +120,8 @@
   .direct .song:not(.resolved) .add::before{content:""; position:absolute; inset:-10px -12px}
   .song[aria-disabled=true] .add{color:#b8c7df; border-color:#485671; background:#20293d}
   .song[aria-disabled=true]:not(.sending) .add{font-size:14px}
+  .song.just{background:#12301f; border-color:#4fae7a}
+  .song.just .add,.direct .song.just:not(.resolved)[aria-disabled=false] .add{display:grid; font-size:14px; padding-inline:7px; background:#1c4a30; border-color:#5fc48c; color:#d3ffe4}
   #total{max-width:42%; text-align:right; line-height:1.35}
   #total[data-state]::before{content:attr(data-state); color:#c4d6f4; margin-right:8px}
   @media(max-width:480px){#total[data-state]::before{display:block; margin-right:0}}
@@ -346,11 +348,12 @@
         + (s === leader && s.votes ? ' lead' : '') + (!playing && s.played ? ' played' : '');
       btn.classList.toggle('resolved', playing || !!s.played || !s.playable);
       btn.classList.toggle('sending', pending === s.id);
+      btn.classList.toggle('just', justVoted === s.id && !pending);
       const held = !!pending && (slow || pending === s.id);
       const disabled = !left || offline || held;
       btn.setAttribute('aria-disabled', disabled);
       setText(btn.querySelector('.rank'), String(rank).padStart(2,'0'));
-      setText(btn.querySelector('.add'), pending===s.id ? '…' : held || offline ? '稍候' : direct && !btn.classList.contains('resolved') ? '+1' : '投票');
+      setText(btn.querySelector('.add'), pending===s.id ? '…' : btn.classList.contains('just') ? '✓ 已投' : held || offline ? '稍候' : direct && !btn.classList.contains('resolved') ? '+1' : '投票');
       setText(btn.querySelector('.t span'),s.title);
       const detail = btn.querySelector('small');
       const notes = [];
@@ -446,7 +449,7 @@
         filter = 'all';
         $('checkFirst').checked = true;
         if($('voteDialog').open) $('voteDialog').close('cancel');
-        checkVote = null; showReceipt(''); toast('新一輪開始，可以點歌囉！');
+        checkVote = null; showReceipt(''); toast(next.roundId < data.roundId ? '已恢復上一輪的票數' : '新一輪開始，可以點歌囉！');
       }
       if(checkVote){
         const count = next.myVotes[checkVote.id] || 0;
@@ -480,7 +483,7 @@
   }
 
   $('list').addEventListener('animationend', e => e.target.classList.remove('bump'));
-  let chosen;
+  let chosen, justVoted, justTimer;
   $('voteDialog').addEventListener('close', () => {
     const choice = chosen;
     chosen = null;
@@ -545,6 +548,9 @@
         data = {...data, myVotes, remaining:res.remaining, roundId:res.roundId};
         data.songs.find(s => s.id === songId).votes = res.votes;
         toast('已投給《' + title + '》');
+        justVoted = songId;
+        clearTimeout(justTimer);
+        justTimer = setTimeout(() => { justVoted = null; render(); }, 1800);
       } else if(res.reason === 'limit'){
         data = {...data,remaining:0};
         toast('本輪的票已投完');

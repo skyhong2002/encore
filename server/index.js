@@ -272,6 +272,14 @@ app.post('/api/round/reset', (req, res) => {
   res.json({ ok: true, roundId: store.roundId });
 });
 
+app.post('/api/round/undo', (req, res) => {
+  if (!store.undoReset((req.body || {}).roundId)) {
+    return res.status(409).json({ ok: false, error: '新一輪已經開始，無法復原上一輪。' });
+  }
+  broadcastState();
+  res.json({ ok: true, roundId: store.roundId });
+});
+
 app.post('/api/songs', (req, res) => {
   const title = cleanTitle(String((req.body && req.body.title) || '').trim());
   if (!title) return res.status(400).json({ ok: false, error: '曲名不可空白' });
