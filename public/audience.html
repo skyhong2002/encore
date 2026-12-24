@@ -187,7 +187,7 @@
 </header>
 <div id="now" hidden><b id="phase">正在吹</b><span id="nowTitle"></span></div>
 <div class="tools">
-  <div id="offline" role="alert" hidden><span id="retryMessage">連線中斷，正在重新連線。請確認已連上攤位 Wi-Fi。</span><button id="retry">立即重試</button></div>
+  <div id="offline" role="alert" hidden><span id="retryMessage">連線中斷，正在重新連線。請確認已連上攤位 Wi-Fi。</span><button id="retry">立即重連</button></div>
   <div id="storageWarning" role="alert" hidden>目前只能看排行。請允許此網站儲存資料後重新整理，才能記住你的票數。</div>
   <div class="quota">
     <span id="dots" aria-hidden="true"></span><span id="quotaText" role="status">正在取得票數…</span>
@@ -266,7 +266,7 @@
     setText($('receiptTitle'), title || '');
     setText($('receiptText'), text || '');
   }
-  $('receiptClose').addEventListener('click', () => { showReceipt(''); $('search').focus({preventScroll:true}); });
+  $('receiptClose').addEventListener('click', () => { showReceipt(''); $('listHeading').focus({preventScroll:true}); });      // 不移到搜尋框，免得彈出鍵盤
   let filter = 'all';
   $('browse').addEventListener('click', e => {
     const button = e.target.closest('[data-list]');
@@ -499,8 +499,8 @@
       polling = false;
       if($('retry').disabled){
         $('retry').disabled = false;
-        setText($('retry'),'立即重試');
-        if(offline) setText($('retryMessage'),'仍未連線，請確認攤位 Wi-Fi。將自動重試。');
+        setText($('retry'),'立即重連');
+        if(offline) setText($('retryMessage'),'仍未連線，請確認攤位 Wi-Fi。將自動重連。');
       }
     }
     render();
@@ -537,6 +537,8 @@
     // 一鍵投票只認 +1，誤觸歌名仍會先確認。已演奏或演奏中的歌一律先說明效果。
     // 鍵盤操作沒有座標，直接視為按下 +1。
     const direct = !$('checkFirst').checked && !btn.classList.contains('resolved') && (e.target.closest('.add') || e.detail === 0);
+    // 剛投完的短時間內不再接受同一顆 +1，連點不會多用一票。
+    if(direct && btn.classList.contains('just')){ toast('這票已投出，稍等再投下一票'); return; }
     if(!direct && clientId && !offline && data.remaining){
       chosen = {songId, title, round:data.roundId};
       $('voteTitle').textContent = '投給《'+title+'》？';
@@ -575,7 +577,7 @@
         toast('已投給《' + title + '》' + (count > 1 ? count + ' 票' : ''));
         justVoted = songId;
         clearTimeout(justTimer);
-        justTimer = setTimeout(() => { justVoted = null; render(); }, 1800);
+        justTimer = setTimeout(() => { justVoted = null; render(); }, 1500);
       } else if(res.reason === 'limit'){
         data = {...data,remaining:res.remaining};
         toast(res.remaining ? '只剩 ' + res.remaining + ' 票，請重新選擇票數' : '本輪的票已投完');
@@ -597,7 +599,7 @@
   $('retry').addEventListener('click', () => {
     if(pending) return;
     $('retry').disabled = true;
-    setText($('retry'),'重試中…');
+    setText($('retry'),'重連中…');
     setText($('retryMessage'),'正在連線，核對最新票數。');
     poll();
   });
