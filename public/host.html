@@ -1159,7 +1159,7 @@
 
   // ---------- 音訊裝置 ----------
   var supportSink = typeof audA.setSinkId === 'function' && window.isSecureContext;
-  var dev = { perm:'', denied:false, noLabels:false, none:false, missA:'', missB:'', errA:'', errB:'', test:null, confirmed:false, guideLost:false, earOnly:false };
+  var dev = { outs:[], perm:'', denied:false, noLabels:false, none:false, missA:'', missB:'', errA:'', errB:'', test:null, confirmed:false, guideLost:false, earOnly:false };
   function clearSoundCheck(){
     stopTest();
     dev.test = null;
@@ -1176,7 +1176,12 @@
     return dev.earOnly && dev.test && dev.test.length === 1 && dev.test[0][0] === 'ok';
   }
   function guideChecked(){ return tonesSent() || earSent(); }
-  var defaultSig = null;
+  var defaultSig = '';
+  try{ defaultSig = sessionStorage.getItem('host.defaultOut') || ''; }catch(e){}
+  // 同一分頁重新整理後，未核對過的斷線靜音仍然有效。
+  function keepGuard(){
+    try{ if(dev.guideLost) sessionStorage.setItem('host.guideLost', dev.defaultMoved ? 'moved' : 'lost'); else sessionStorage.removeItem('host.guideLost'); }catch(e){}
+  }
   function loadDevices(askPermission, changed){
     var md = navigator.mediaDevices;
     if(!md || !md.enumerateDevices){ renderDevStatus(); return Promise.resolve(false); }
@@ -1190,17 +1195,20 @@
         })
       : Promise.resolve();
     return pre.then(function(){ return md.enumerateDevices(); }).then(function(devs){
-      var outs = devs.filter(function(d){ return d.kind === 'audiooutput'; });
+      var outs = dev.outs = devs.filter(function(d){ return d.kind === 'audiooutput'; });
       dev.none = !outs.length;
       dev.noLabels = !!outs.length && outs.every(function(d){ return !d.label; });
       if(!dev.noLabels && !dev.none){ dev.perm = ''; dev.denied = false; }
       // 導唱跟著系統預設輸出時，耳機中斷只會讓預設改去別處。無法辨認是否改變時，一律先靜音再核對。
       var def = outs.find(function(d){ return d.deviceId === 'default'; }), sig = def && def.label ? def.label+'|'+def.groupId : '';
-      if(changed && audA.sinkId && !audB.sinkId && !(sig && sig === defaultSig) && !muted()){
+      var moved = changed ? !(sig && sig === defaultSig) : !!sig && !!defaultSig && sig !== defaultSig;
+      if(moved && (audA.sinkId || load('host.devA')) && !audB.sinkId && !load('host.devB')){
         dev.guideLost = dev.defaultMoved = true;
-        toggleMute(true);
+        if(!muted()) toggleMute(true);
+        keepGuard();
       }
       defaultSig = sig;
+      try{ sessionStorage.setItem('host.defaultOut', sig); }catch(e){}
       // 耳機移除時，先關閉導唱才可切回預設輸出。
       var guideId = audB.sinkId || load('host.devB');
       if(guideId && !outs.some(function(d){ return d.deviceId === guideId; })){
@@ -1208,6 +1216,7 @@
         dev.guideLost = true;
         if(!compact.matches) $('side').scrollTop = 0;
         if(!muted()) toggleMute(true);
+        keepGuard();
       }
       var lost = [fillRoute('A', outs), fillRoute('B', outs)].filter(Boolean);
       if(lost.length && !dev.guideLost) toast(lost.join('、')+' 沒有接上，先改用系統預設輸出', true);
@@ -1258,8 +1267,20 @@
     if(!supportSink){ renderDevStatus(); return Promise.resolve(); }
     return Promise.all([applySink('A', audA), applySink('B', audB)]).then(renderDevStatus);
   }
+  // 「系統預設輸出」只是代號，換算成目前實際的裝置。同一組有多個輸出而分不出來時，全部列入。
+  function realOutputs(id){
+    var alias = dev.outs.find(function(d){ return d.deviceId === (id || 'default'); });
+    if(id && id !== 'default' && id !== 'communications') return [id];
+    if(!alias || !alias.groupId) return [];
+    var group = dev.outs.filter(function(d){ return d.groupId === alias.groupId && d.deviceId !== 'default' && d.deviceId !== 'communications'; });
+    var named = group.filter(function(d){ return d.label && alias.label.slice(-d.label.length) === d.label; });
+    return (named.length ? named : group).map(function(d){ return d.deviceId; });
+  }
   function sharedOutput(){
-    return !supportSink || (audA.sinkId || '') === (audB.sinkId || '');
+    var a = audA.sinkId || '', b = audB.sinkId || '';
+    if(!supportSink || a === b) return true;
+    var other = realOutputs(b);
+    return realOutputs(a).some(function(id){ return other.indexOf(id) >= 0; });
   }
   function renderRoute(){
     var same = sharedOutput(), quiet = muted() || !$('volB').valueAsNumber;
@@ -1522,6 +1543,7 @@
       routeAccepted = false;
       save('host.dev'+k, this.value); save('host.dev'+k+'.label', this.options[this.selectedIndex].text);
       if(k === 'B') dev.defaultMoved = false;
+      keepGuard();
       clearSoundCheck(); dev['miss'+k] = ''; applySinks();
     });
   });
@@ -2290,13 +2312,17 @@
   function setMute(on, silent){
     if(testAudio) clearSoundCheck();
     $('muteB').classList.toggle('on', on);
-    if(!on) dev.guideLost = dev.defaultMoved = false;
+    if(!on){ dev.guideLost = dev.defaultMoved = false; keepGuard(); }
     else routeAccepted = false;
     setText($('muteB'),on ? '解除靜音' : '靜音導唱');
     applyVols();
     if(silent !== true) toast(on ? '導唱已靜音' : '導唱恢復');
   }
   $('muteB').addEventListener('click', toggleMute);
+  try{
+    var guard = sessionStorage.getItem('host.guideLost');
+    if(guard){ dev.guideLost = true; dev.defaultMoved = guard === 'moved'; setMute(true, true); }
+  }catch(e){}
   $('volA').value = load('host.volA') || 100;
   $('volB').value = load('host.volB') || 80;
   applyVols();
@@ -2883,7 +2909,7 @@
       }); } });
   }
   function removeSong(s){
-    ask({ title:'刪除「'+s.title+'」？', body:s.votes ? '這首臨時加的歌和它的 '+s.votes+' 票會一起刪掉。' : '這首臨時加的歌會從投票清單移除。',
+    ask({ title:'刪除「'+s.title+'」？', body:s.votes ? '這首臨時加的歌和它的 '+s.votes+' 票會一起刪掉，票會退回給投票的觀眾。' : '這首臨時加的歌會從投票清單移除。',
       ok:'刪除', danger:true,
       run:function(){ return api('/api/songs/'+encodeURIComponent(s.id), undefined, 'DELETE').then(function(){ return '已刪除「'+s.title+'」'; }); } });
   }

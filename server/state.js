@@ -156,6 +156,22 @@ class Store {
     if (i >= 0) { this.manualTitles.splice(i, 1); this.dirty = true; }
   }
 
+  // 刪歌時總票、個人紀錄和已演奏標記一起移除，額度還給投票的人。剛清掉、仍可復原的一輪也照做。
+  removeSong(songId) {
+    for (const round of [this, this.lastRound]) {
+      if (!round) continue;
+      round.votes.delete(songId);
+      round.played.delete(songId);
+      for (const [clientId, { [songId]: removed, ...rest }] of round.clientVotes) {
+        if (removed === undefined) continue;
+        if (Object.keys(rest).length) round.clientVotes.set(clientId, rest);
+        else round.clientVotes.delete(clientId);
+      }
+    }
+    this.playedMarks.delete(songId);
+    this.dirty = true;
+  }
+
   voteCount(songId) { return this.votes.get(songId) || 0; }
 
   leaderboard(songs, limit) {

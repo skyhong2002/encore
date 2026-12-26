@@ -302,8 +302,7 @@ app.delete('/api/songs/:id', (req, res) => {
   if (song && song.manual) {
     store.removeManualTitle(song.title);
     library.removeManual(req.params.id);
-    store.votes.delete(req.params.id);
-    store.dirty = true;
+    store.removeSong(req.params.id);
     broadcastState();
     return res.json({ ok: true });
   }

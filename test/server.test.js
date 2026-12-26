@@ -15,9 +15,9 @@ async function start(t) {
   const code = `const net=require('net'),listen=net.Server.prototype.listen;
     net.Server.prototype.listen=function(p,h,...a){return listen.call(this,p,'127.0.0.1',...a)};require(${JSON.stringify(entry)})`;
   let child;
-  const api = async (url, body) => {
-    const res = await fetch(`http://127.0.0.1:${port}/api/${url}`, body && {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  const api = async (url, body, method = body && 'POST') => {
+    const res = await fetch(`http://127.0.0.1:${port}/api/${url}`, method && {
+      method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
     });
     return { status: res.status, ...(await res.json()) };
   };
@@ -77,4 +77,25 @@ test('逾時後重送清票不會再清一次', async (t) => {
   assert.equal((await api('round/reset', { roundId })).status, 409);
   assert.equal((await api('round/undo', { roundId: first.roundId })).status, 200);
   assert.equal((await api('state')).songs.find((s) => s.id === a).votes, 1);
+});
+
+test('刪除臨時歌後，總票、個人紀錄與餘票一致，重啟和重加後也一樣', async (t) => {
+  const { api, restart, a, b } = await start(t);
+  const { roundId } = await api('state');
+  await api('vote', { songId: a, clientId: 'one', count: 3, roundId });
+  await api('vote', { songId: a, clientId: 'two', count: 1, roundId });
+  await api('vote', { songId: b, clientId: 'two', count: 2, roundId });
+  assert.equal((await api('songs/' + a, undefined, 'DELETE')).status, 200);
+  const check = async () => {
+    const [one, two] = [await api('votes?clientId=one'), await api('votes?clientId=two')];
+    assert.deepEqual([one.myVotes, one.remaining], [{}, 3]);
+    assert.deepEqual([two.myVotes, two.remaining], [{ [b]: 2 }, 1]);
+  };
+  await check();
+  await api('songs', { title: 'A' });
+  await check();
+  assert.equal((await api('state')).songs.find((s) => s.id === a).votes, 0);
+  await new Promise((r) => setTimeout(r, 3200));      // 等定時存檔
+  await restart();
+  await check();
 });

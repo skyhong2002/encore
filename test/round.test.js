@@ -70,3 +70,34 @@ test('連續清票不會蓋掉仍可復原的一輪，空的一輪沒有可復�
   assert.equal(store.voteCount('a'), 1);
   assert.equal(store.undoLeft(), 0);
 });
+
+test('刪除臨時歌會退回每位觀眾的票，重加同名歌從零開始', t => {
+  const store = createStore(t);
+  store.vote('temp', 'one', 3);
+  store.vote('temp', 'two');
+  store.vote('b', 'two', 2);
+  store.markPlayed('temp');
+  store.removeSong('temp');
+  assert.equal(store.voteCount('temp'), 0);
+  assert.equal(store.remaining('one'), 3);
+  assert.equal(store.clientVotes.has('one'), false);
+  assert.deepEqual(store.clientVotes.get('two'), { b: 2 });
+  assert.equal(store.remaining('two'), 1);
+  assert.equal(store.voteCount('b'), 2);
+  assert.equal(store.played.has('temp'), false);
+  assert.equal(store.vote('temp', 'one').remaining, 2);
+});
+
+test('清票後刪歌再復原，刪掉的歌不會占用額度', t => {
+  const store = createStore(t);
+  store.vote('temp', 'viewer', 2);
+  store.vote('b', 'viewer');
+  store.resetRound();
+  store.vote('temp', 'viewer');
+  store.vote('b', 'viewer');
+  store.removeSong('temp');
+  assert.equal(store.undoReset(store.roundId), true);
+  assert.equal(store.voteCount('temp'), 0);
+  assert.deepEqual(store.clientVotes.get('viewer'), { b: 2 });
+  assert.equal(store.remaining('viewer'), 1);
+});

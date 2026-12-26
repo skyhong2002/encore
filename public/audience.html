@@ -513,6 +513,11 @@
         if($('voteDialog').open) $('voteDialog').close('cancel');
         checkVote = null; showReceipt(''); toast(next.roundId < data.roundId ? '已恢復上一輪的票數' : '新一輪開始，可以點歌囉！');
       }
+      // 投過的歌被刪掉時，票已退回，說明為什麼餘票變多。
+      if(data && next.roundId === data.roundId && !checkVote){
+        const gone = data.songs.find(s => data.myVotes[s.id] && !next.myVotes[s.id] && !next.songs.some(n => n.id === s.id));
+        if(gone) toast('「'+gone.title+'」已從清單移除，'+data.myVotes[gone.id]+' 票退回，可以改投');
+      }
       if(checkVote){
         const count = next.myVotes[checkVote.id] || 0;
         const present = next.songs.some(s => s.id === checkVote.id);
