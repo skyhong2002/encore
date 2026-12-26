@@ -17,7 +17,8 @@ test('清票後可整輪還原票數、個人票數和已演奏標記，只能�
   assert.equal(store.remaining('viewer'), 3);
   assert.equal(store.undoReset(1), false);
   assert.equal(store.undoReset(2), true);
-  assert.equal(store.roundId, 1);
+  assert.equal(store.roundNumber, 1);
+  assert.equal(store.roundId, 3);
   assert.equal(store.voteCount('a'), 1);
   assert.equal(store.remaining('viewer'), 2);
   assert.deepEqual([...store.played], ['b']);

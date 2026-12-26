@@ -5,7 +5,7 @@ const path = require('path');
 const express = require('express');
 const QRCode = require('qrcode');
 const { Library, cleanTitle } = require('./library');
-const { Store, MAX_VOTES_PER_CLIENT, UNDO_RESET_MS } = require('./state');
+const { Store, MAX_VOTES_PER_CLIENT } = require('./state');
 
 const ROOT = path.resolve(__dirname, '..');
 const PORT = parseInt(process.env.PORT || '8080', 10);
@@ -71,8 +71,10 @@ function snapshot() {
   return {
     group: GROUP_NAME,
     wifiName,
+    undoMs: store.undoLeft(),
     screenConnected: screenConnections > 0,
     roundId: store.roundId,
+    roundNumber: store.roundNumber,
     maxVotes: MAX_VOTES_PER_CLIENT,
     songs,
     leaderboard: store.leaderboard(songs, 8),
@@ -162,6 +164,7 @@ app.get('/api/votes', (req, res) => {
   const songs = songsWithVotes();
   res.json({
     roundId: store.roundId,
+    roundNumber: store.roundNumber,
     maxVotes: MAX_VOTES_PER_CLIENT,
     group: GROUP_NAME,
     myVotes: clientId ? store.clientVotes.get(clientId) || {} : {},

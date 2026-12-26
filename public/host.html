@@ -2073,7 +2073,7 @@
   function restoreStop(){
     var saved = null;
     try{ saved = JSON.parse(sessionStorage.getItem('host.stopped')); sessionStorage.removeItem('host.stopped'); }catch(e){}
-    if(!saved || cur || lastStop || saved.roundId !== state.roundId || played.has(saved.id)) return;
+    if(!saved || cur || lastStop || saved.roundId !== state.roundId) return;
     if(!songs.some(function(s){ return s.id === saved.id && s.title === saved.title && s.playable; })) return;
     lastStop = saved; selId = saved.id;
     setRate(saved.rate || 1, true);
@@ -2773,7 +2773,8 @@
     });
     setText($('group'), s.group + ' · 攤位點歌');
     document.title = '演奏控制台 · ' + s.group;
-    $('roundId').textContent = s.roundId;
+    $('roundId').textContent = s.roundNumber;
+    undoUntil = s.undoMs ? Date.now() + s.undoMs : 0;
     var ls = s.libraryStatus||{};
     setText($('extractSt'), ls.extracting ? ('正在抽導唱：'+ls.extracting+(ls.queued?'（還有 '+ls.queued+' 首）':'')) : '');
     setText($('pubUrl'), s.publicUrl);
@@ -2921,25 +2922,19 @@
     var effect = cur ? '「'+cur.title+'」會繼續播放。' : lastStop ? '「'+lastStop.title+'」保留的 '+fmt(lastStop.time)+' 進度會清除。' : '';
     ask({ title:'結束這一輪並清票？', body:'目前'+(n ? '共 '+n+' 票，清掉後 2 分鐘內可復原' : '還沒有票')+'。觀眾的 '+((state&&state.maxVotes)||3)+' 票額度會重置'+(played.size ? '，已演奏標記也會清除' : '')+'。'+effect,
       ok:'清票，開新一輪', danger:true,
-      run:function(){ return api('/api/round/reset', {roundId:round}).then(function(res){
-        undoRound = res.undoMs > 0 ? { id:res.roundId, until:Date.now() + res.undoMs } : null;
-        keepUndoRound();
-        renderUndoRound();
+      run:async function(){
+        await api('/api/round/reset', {roundId:round});
         return '已開新的一輪';
-      }); } });
+      } });
   });
-  var undoRound = null;
-  try{ undoRound = JSON.parse(sessionStorage.getItem('host.undoRound')); }catch(e){}
-  function keepUndoRound(){
-    try{ if(undoRound) sessionStorage.setItem('host.undoRound', JSON.stringify(undoRound)); else sessionStorage.removeItem('host.undoRound'); }catch(e){}
-  }
+  // 清票回應可能遺失，復原期限一律由伺服器狀態同步。
+  var undoUntil = 0;
   function renderUndoRound(){
-    var btn = $('undoReset'), left = undoRound ? Math.ceil((undoRound.until - Date.now())/1000) : 0;
-    if(undoRound && (left <= 0 || state && state.roundId > undoRound.id)){ undoRound = null; keepUndoRound(); }
-    if(btn.hidden === !undoRound && !undoRound) return;
+    var btn = $('undoReset'), left = Math.ceil((undoUntil - Date.now())/1000);
+    if(btn.hidden && left <= 0) return;
     var hadFocus = document.activeElement === btn;
-    btn.hidden = !undoRound || !state || state.roundId !== undoRound.id;
-    if(undoRound && !btn._busy) setText(btn, '復原清票 '+fmt(left));
+    btn.hidden = left <= 0;
+    if(!btn.hidden && !btn._busy) setText(btn, '復原清票 '+fmt(left));
     if(btn.hidden && hadFocus) $('resetBtn').focus({preventScroll:true});
     renderNotice();
   }
@@ -2947,8 +2942,10 @@
   $('undoReset').addEventListener('click', function(){
     var btn = this;
     busy(btn, '復原中…', function(){
-      return api('/api/round/undo', {roundId:undoRound.id}).then(function(){
-        undoRound = null; keepUndoRound(); renderUndoRound(); if($('resetBtn').offsetWidth) $('resetBtn').focus({preventScroll:true}); toast('已復原上一輪的票數');
+      return api('/api/round/undo', {roundId:state.roundId}).then(function(res){
+        if(state.roundId > res.roundId) return;
+        if($('resetBtn').offsetWidth) $('resetBtn').focus({preventScroll:true});
+        toast('已復原上一輪的票數');
       });
     });
   });

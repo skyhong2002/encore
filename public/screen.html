@@ -430,7 +430,7 @@
     document.getElementById('group').textContent = s.group || '竹韻口琴社';
     var waiting = s.songs.length && !s.songs.some(function(song){ return song.votes; });
     document.getElementById('scope').textContent = waiting ? '等待第一票' : s.songs.length > 8 ? '即時排行前八名' : '即時排行';
-    document.getElementById('ridBig').textContent = '第 ' + s.roundId + ' 輪 · 共 ' + s.songs.length + ' 首';
+    document.getElementById('ridBig').textContent = '第 ' + s.roundNumber + ' 輪 · 共 ' + s.songs.length + ' 首';
     var url = s.publicUrl;
     var qr = '/api/qr.png?url=' + encodeURIComponent(url);
     document.querySelectorAll('.network').forEach(function(el){
@@ -448,7 +448,7 @@
     document.getElementById('urlBig').textContent = url.replace(/^https?:\/\//,'');
 
     document.getElementById('urlSmall').textContent = document.getElementById('urlBig').textContent;
-    document.getElementById('ridSmall').textContent = '第 ' + s.roundId + (waiting ? ' 輪 · 等待第一票' : s.songs.length > 5 ? ' 輪 · 即時排行前五名' : ' 輪 · 即時排行');
+    document.getElementById('ridSmall').textContent = '第 ' + s.roundNumber + (waiting ? ' 輪 · 等待第一票' : s.songs.length > 5 ? ' 輪 · 即時排行前五名' : ' 輪 · 即時排行');
     renderRank(document.getElementById('rankBig'), s.leaderboard, 8);
     renderRank(document.getElementById('rankSmall'), s.leaderboard, 5, s.nowPlaying);
     firstPaint = false;

@@ -338,7 +338,7 @@
     const {roundId, remaining, maxVotes, nowPlaying, songs, myVotes} = data;
     const left = remaining > 0 && !!clientId;
     setText($('group'), data.group);
-    setText($('round'), '第 ' + roundId + ' 輪');
+    setText($('round'), '第 ' + data.roundNumber + ' 輪');
     $('rule').hidden = !nowPlaying || offline || !left || !!checkVote || !!(pending && slow);
     const quota = document.querySelector('.quota');
     quota.classList.toggle('wait', !!checkVote);
@@ -511,7 +511,7 @@
         filter = 'all';
         $('checkFirst').checked = true;
         if($('voteDialog').open) $('voteDialog').close('cancel');
-        checkVote = null; showReceipt(''); toast(next.roundId < data.roundId ? '已恢復上一輪的票數' : '新一輪開始，可以點歌囉！');
+        checkVote = null; showReceipt(''); toast(next.roundNumber < data.roundNumber ? '已恢復上一輪的票數' : next.roundNumber === data.roundNumber ? '輪次已更新，請核對票數' : '新一輪開始，可以點歌囉！');
       }
       // 投過的歌被刪掉時，票已退回，說明為什麼餘票變多。
       if(data && next.roundId === data.roundId && !checkVote){

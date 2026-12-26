@@ -15,7 +15,9 @@ class Store {
     this.manualTitles = [];
     this.played = new Set();
     this.playedMarks = new Map();
+    // 顯示的輪次可復原，請求用的識別碼只遞增，避免舊請求在復原後再次生效。
     this.roundId = 1;
+    this.roundNumber = 1;
     this.lastRound = null;         // 剛清掉的一輪，限時內可復原
     this.dirty = false;
     this.load();
@@ -30,6 +32,7 @@ class Store {
       this.clientVotes = new Map(Object.entries(raw.clientVotes || {}));
       this.manualTitles = Array.isArray(raw.manualTitles) ? raw.manualTitles : [];
       this.roundId = raw.roundId || 1;
+      this.roundNumber = raw.roundNumber || this.roundId;
       this.played = new Set(Array.isArray(raw.played) ? raw.played : []);
       return true;
     } catch (e) {
@@ -43,6 +46,7 @@ class Store {
     const payload = {
       savedAt: new Date().toISOString(),
       roundId: this.roundId,
+      roundNumber: this.roundNumber,
       votes: Object.fromEntries(this.votes),
       clientVotes: Object.fromEntries(this.clientVotes),
       manualTitles: this.manualTitles,
@@ -102,7 +106,7 @@ class Store {
     // 空的一輪沒有東西可復原，不覆蓋仍在期限內的上一輪。
     if (this.votes.size || this.played.size) {
       this.lastRound = {
-        at: Date.now(), roundId: this.roundId, votes: new Map(this.votes), clientVotes: new Map(this.clientVotes), played: new Set(this.played),
+        at: Date.now(), roundNumber: this.roundNumber, votes: new Map(this.votes), clientVotes: new Map(this.clientVotes), played: new Set(this.played),
       };
     } else if (!this.undoLeft()) this.lastRound = null;
     this.votes.clear();
@@ -110,6 +114,7 @@ class Store {
     this.played.clear();
     this.playedMarks.clear();
     this.roundId += 1;
+    this.roundNumber += 1;
     this.dirty = true;
     this.flush(true);
   }
@@ -137,7 +142,8 @@ class Store {
     this.votes = last.votes;
     this.clientVotes = last.clientVotes;
     this.played = new Set([...last.played, ...this.played]);
-    this.roundId = last.roundId;
+    this.roundId += 1;
+    this.roundNumber = last.roundNumber;
     this.lastRound = null;
     this.dirty = true;
     this.flush(true);

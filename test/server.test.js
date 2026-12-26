@@ -99,3 +99,35 @@ test('刪除臨時歌後，總票、個人紀錄與餘票一致，重啟和重�
   await restart();
   await check();
 });
+
+test('復原再清票不重用輪次識別碼，舊票、舊清票和舊復原都無效', async (t) => {
+  const { api, a, restart } = await start(t);
+  const { roundId } = await api('state');
+  const vote = { songId: a, clientId: 'viewer', roundId };
+  await api('vote', vote);
+  const cleared = await api('round/reset', { roundId });
+  const restored = await api('round/undo', { roundId: cleared.roundId });
+  assert.equal((await api('round/reset', { roundId })).status, 409);
+  const again = await api('round/reset', { roundId: restored.roundId });
+  assert.equal((await api('vote', { ...vote, roundId: cleared.roundId })).status, 409);
+  assert.equal((await api('round/undo', { roundId: cleared.roundId })).status, 409);
+  assert.equal((await api('votes')).roundNumber, 2);
+  assert.equal((await api('round/undo', { roundId: again.roundId })).status, 200);
+  const restoredState = await api('state');
+  assert.equal(restoredState.roundNumber, 1);
+  const persisted = await restart();
+  assert.equal(persisted.roundNumber, 1);
+  assert.equal(persisted.roundId, restoredState.roundId);
+  assert.equal((await api('votes?clientId=viewer')).remaining, 2);
+});
+
+test('清票回應遺失仍可從控台狀態取得復原時間，復原後歸零', async (t) => {
+  const { api, a } = await start(t);
+  const { roundId } = await api('state');
+  await api('vote', { songId: a, clientId: 'viewer', roundId });
+  await api('round/reset', { roundId });
+  const next = await api('state');
+  assert.ok(next.undoMs > 0 && next.undoMs <= 120000);
+  await api('round/undo', { roundId: next.roundId });
+  assert.equal((await api('state')).undoMs, 0);
+});
