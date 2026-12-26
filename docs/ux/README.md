@@ -2,6 +2,19 @@
 
 基準版本 `dd23aaf`，新版介面 `4918f14`，之後的 `998b1a9` 只修正程式複審找到的問題，抽拍 6 個受影響的狀態與這批圖比對，沒有可見差異。99 個情境各有桌機 1440 × 900 和手機 390 × 844 兩組對照，共 198 組。手機為瀏覽器視窗模擬。圖中採用合成歌曲、票數、裝置、範例網址和靜音測試影片。
 
+之後的 `9653322` 修正補審找到的兩個問題，新增下面 4 個情境、8 組對照，抽拍 4 個既有的耳機狀態，畫面與原圖相同（播放秒數除外）。
+
+## 補審修正對照
+
+這 4 個情境的 Before 是審查時的版本 `8659291`，不是最初的 `dd23aaf`。裝置與輸出路由都是模擬，素材無聲。
+
+| 情境 | 桌機 | 手機 |
+| --- | --- | --- |
+| 耳機中斷後重新整理，再繼續演奏 | [Before](before-host-reroute-desktop.png) / [After](after-host-reroute-desktop.png) | [Before](before-host-reroute-mobile.png) / [After](after-host-reroute-mobile.png) |
+| 刪除有票的臨時歌 | [Before](before-host-deletevotes-desktop.png) / [After](after-host-deletevotes-desktop.png) | [Before](before-host-deletevotes-mobile.png) / [After](after-host-deletevotes-mobile.png) |
+| 投過的歌被刪除後看「我的票」 | [Before](before-audience-deleted-desktop.png) / [After](after-audience-deleted-desktop.png) | [Before](before-audience-deleted-mobile.png) / [After](after-audience-deleted-mobile.png) |
+| 刪除後加回同名歌曲 | [Before](before-audience-readded-desktop.png) / [After](after-audience-readded-desktop.png) | [Before](before-audience-readded-mobile.png) / [After](after-audience-readded-mobile.png) |
+
 ## 對照方式
 
 - 「觀眾投票與排序選項」會沿用舊版觀眾首頁作為同一起點。舊版沒有對應的選項入口或功能，桌機和手機的 Before 分別與該尺寸首頁為同一張圖。
